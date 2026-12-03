@@ -22,7 +22,7 @@ export const DEFAULT_FAQ_ENTRIES: FaqEntry[] = [
     intent: 'booking_status',
     category: 'Réservations',
     response:
-      'Pour réserver : trouvez un bien avec la recherche, choisissez vos dates et le nombre de personnes, puis l\'option de paiement proposée par l\'hôte (100 % en ligne, acompte de 10 % en ligne avec solde en espèces à l\'arrivée, ou 100 % sur place). Pour un restaurant, la réservation de table est gratuite et confirmée immédiatement ; pour l\'immobilier, touchez « Exprimer mon intérêt ».',
+      'Pour réserver : trouvez un bien avec la recherche, choisissez vos dates et le nombre de personnes, puis l\'option de paiement proposée par l\'hôte (100 % en ligne, acompte de 10 % en ligne avec solde en espèces à l\'arrivée, ou 100 % sur place). Pour un restaurant qui propose la réservation de tables, elle est gratuite et confirmée immédiatement (sinon seul « Commander » est proposé) ; pour l\'immobilier, touchez « Exprimer mon intérêt ».',
   },
   {
     id: 'booking_status',
@@ -72,7 +72,7 @@ export const DEFAULT_FAQ_ENTRIES: FaqEntry[] = [
     intent: 'refund_request',
     category: 'Remboursements',
     response:
-      'Remboursement d\'une annulation : 100 % du montant payé en ligne si vous annulez 7 jours ou plus avant l\'arrivée, 50 % de 3 à 6 jours, 0 % en dessous. Il est crédité sur votre portefeuille Primeo et déduit automatiquement de vos prochaines réservations. Une réservation non payée ne coûte rien : le solde et le code promo utilisés sont restitués.',
+      'Remboursement d\'une annulation : 100 % du montant payé en ligne si vous annulez 7 jours ou plus avant l\'arrivée, 50 % de 3 à 6 jours, 0 % en dessous. Il est crédité sur votre portefeuille Primeo : lors d\'une prochaine réservation, l\'application vous propose de l\'utiliser (« Oui, utiliser mon solde »). Une réservation non payée ne coûte rien : le solde et le code promo utilisés sont restitués.',
   },
   // Account
   {
@@ -123,6 +123,14 @@ export const DEFAULT_FAQ_ENTRIES: FaqEntry[] = [
     category: 'Parrainage',
     response:
       'Parrainage : partagez votre code (Profil → Parrainage). Vous recevez 250 FCFA sur votre portefeuille Primeo quand un client parrainé a terminé son premier séjour (réservation passée au statut « Terminée » après la date de départ), ou 1 000 FCFA quand un professionnel parrainé voit son dossier validé.',
+  },
+  {
+    id: 'pro_plans_boosts',
+    keywords: ['abonnement', 'formule', 'boost', 'publication supplémentaire', 'renouvellement abonnement', 'formule starter', 'formule business', 'formule entreprise'],
+    intent: 'general_inquiry',
+    category: 'Abonnements et boosts',
+    response:
+      'Formules professionnelles (0 % de commission) : Starter gratuit (3 publications), Business 9 000 FCFA/mois (10 publications, vidéo, 2 boosts gratuits/mois) et Entreprise 24 000 FCFA/mois (40 publications, vidéo et visite 3D, 7 boosts gratuits/mois, collaborateurs). Gérez-les dans Paramètres → Mon abonnement. Un boost met une annonce en tête des résultats pendant 3 jours (gratuit selon votre quota, sinon 2 000 FCFA). Publication supplémentaire : 500 FCFA par mois. Le lien de renouvellement reçu par email reste valable 45 jours.',
   },
 ];
 

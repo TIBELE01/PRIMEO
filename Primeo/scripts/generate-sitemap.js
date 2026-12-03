@@ -70,6 +70,8 @@ async function build() {
   if (fs.existsSync(docDir)) {
     for (const f of fs.readdirSync(docDir)) {
       if (f.startsWith('guide-') && f.endsWith('.html')) {
+        // Pages marquées noindex (ex. guide administrateur) : hors sitemap.
+        if (/<meta name="robots" content="noindex/.test(fs.readFileSync(path.join(docDir, f), 'utf8'))) continue;
         entries.push(urlEntry(`${BASE}/documentation/${f}`, { priority: '0.5', changefreq: 'yearly' }));
       }
     }

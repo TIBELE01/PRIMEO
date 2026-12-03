@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Guide de l’administrateur Primeo : rôles, modération des annonces et des comptes, réservations, litiges, abonnements, versements, configuration, communication et site vitrine.">
+  <meta name="robots" content="noindex, follow">
+  <title data-cms="guide-admin.meta.title" data-cms-type="text">Back-office Primeo : guide de l’administrateur</title>
+  <link rel="canonical" href="https://primeo.ci/documentation/guide-admin.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Primeo">
+  <meta property="og:title" content="Back-office Primeo : guide de l’administrateur">
+  <meta property="og:description" content="Guide de l’administrateur Primeo : rôles, modération des annonces et des comptes, réservations, litiges, abonnements, versements, configuration, communication et site vitrine.">
+  <meta property="og:image" content="https://primeo.ci/assets/img/og/og-documentation.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Back-office Primeo : guide de l’administrateur">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Back-office Primeo : guide de l’administrateur">
+  <meta name="twitter:description" content="Guide de l’administrateur Primeo : rôles, modération des annonces et des comptes, réservations, litiges, abonnements, versements, configuration, communication et site vitrine.">
+  <meta name="twitter:image" content="https://primeo.ci/assets/img/og/og-documentation.png">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://primeo.ci/documentation/guide-admin.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/documentation.css?v=5">
+<link rel="stylesheet" href="../assets/css/hero-card.css">
+  <link rel="icon" href="../assets/img/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../assets/img/favicon-192.png">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+</head>
+<body data-cms-page="guide-admin">
+  <div id="header-placeholder"></div>
+
+  <main>
+
+    <section class="guide-hero">
+      <div class="container">
+      <div class="hc-card">
+        <nav class="guide-hero__breadcrumb" aria-label="Fil d'Ariane">
+          <a href="/documentation/" data-cms-href="guide-admin.guide-hero-breadcrumb.a1-href" data-cms="guide-admin.guide-hero-breadcrumb.a1" data-cms-type="text">Documentation</a>
+          <span data-cms="guide-admin.guide-hero-breadcrumb.span1" data-cms-type="text">›</span>
+          <span data-cms="guide-admin.guide-hero-breadcrumb.span2" data-cms-type="text">Pour les administrateurs</span>
+        </nav>
+        <p class="guide-hero__category hc-eyebrow" data-cms="guide-admin.guide-hero.p1" data-cms-type="text">Pour les administrateurs</p>
+        <h1 class="hc-title" data-cms="guide-admin.guide-hero.h11" data-cms-type="text">Guide de l’administrateur : le back-office Primeo</h1>
+        <div class="guide-hero__meta hc-tiles" data-cms="guide-admin.guide-hero.div1" data-cms-type="html">
+          <span>7 min de lecture</span>
+          <span>Mis à jour en décembre 2026</span>
+          <span>Niveau avancé</span>
+          <span>Équipe Primeo</span>
+        </div>
+            </div>
+    </div>
+    </section>
+
+    <section class="guide-body">
+      <div class="container">
+        <div class="guide-layout">
+
+          <aside class="guide-toc" aria-label="Sommaire">
+            <p class="guide-toc__title" data-cms="guide-admin.guide-toc.p1" data-cms-type="text">Sommaire</p>
+            <ul class="guide-toc__list">
+              <li data-cms="guide-admin.guide-toc.li1" data-cms-type="html"><a href="#roles">1. Accès et rôles</a></li>
+              <li data-cms="guide-admin.guide-toc.li2" data-cms-type="html"><a href="#tableau">2. Tableau de bord</a></li>
+              <li data-cms="guide-admin.guide-toc.li3" data-cms-type="html"><a href="#moderation">3. Modération des comptes et annonces</a></li>
+              <li data-cms="guide-admin.guide-toc.li4" data-cms-type="html"><a href="#reservations">4. Réservations et litiges</a></li>
+              <li data-cms="guide-admin.guide-toc.li5" data-cms-type="html"><a href="#finances">5. Abonnements et versements</a></li>
+              <li data-cms="guide-admin.guide-toc.li6" data-cms-type="html"><a href="#configuration">6. Configuration de la plateforme</a></li>
+              <li data-cms="guide-admin.guide-toc.li7" data-cms-type="html"><a href="#communication">7. Communication et support</a></li>
+              <li data-cms="guide-admin.guide-toc.li8" data-cms-type="html"><a href="#site">8. Site vitrine et centre d’aide</a></li>
+              <li data-cms="guide-admin.guide-toc.li9" data-cms-type="html"><a href="#journaux">9. Analytiques et journaux</a></li>
+            </ul>
+            <div class="guide-toc__back" data-cms="guide-admin.guide-toc.div1" data-cms-type="html">
+              <a href="/documentation/">← Documentation</a>
+            </div>
+          </aside>
+
+          <article class="guide-content">
+
+            <p data-cms="guide-admin.guide-content.p1" data-cms-type="html">Ce guide s’adresse aux membres de l’équipe Primeo qui utilisent le <strong>back-office d’administration</strong>. L’adresse du back-office et les identifiants sont communiqués individuellement : ne les partagez jamais.</p>
+
+            <h2 id="roles" data-cms="guide-admin.guide-content.h21" data-cms-type="text">1. Accès et rôles</h2>
+            <ul>
+              <li data-cms="guide-admin.guide-content.li1" data-cms-type="html">Connexion par email et mot de passe, puis <strong>code de double authentification (2FA)</strong> si elle est activée (activation dans <strong>Configuration → Sécurité du compte</strong>).</li>
+              <li data-cms="guide-admin.guide-content.li2" data-cms-type="html">Quatre rôles, chacun limité aux menus utiles : <strong>Super administrateur</strong> (tous les menus), <strong>Modérateur</strong> (modération, utilisateurs, propriétés, plats, réservations, litiges, abonnements, versements, journaux, support, site vitrine), <strong>Support</strong> (utilisateurs, support) et <strong>Analyste</strong> (tableau de bord, analytiques).</li>
+              <li data-cms="guide-admin.guide-content.li3" data-cms-type="html">Les comptes administrateurs se créent dans <strong>Configuration → Comptes admin</strong> (super administrateur uniquement).</li>
+            </ul>
+
+            <h2 id="tableau" data-cms="guide-admin.guide-content.h22" data-cms-type="text">2. Tableau de bord</h2>
+            <p data-cms="guide-admin.guide-content.p2" data-cms-type="html">Indicateurs clés de la plateforme (utilisateurs, annonces, réservations, revenus) et compteurs d’éléments en attente. Des pastilles dans le menu signalent les dossiers à traiter : annonces et comptes en attente de validation, litiges ouverts, tickets de support.</p>
+
+            <h2 id="moderation" data-cms="guide-admin.guide-content.h23" data-cms-type="text">3. Modération des comptes et annonces</h2>
+            <ul>
+              <li data-cms="guide-admin.guide-content.li4" data-cms-type="html"><strong>Utilisateurs → KYC</strong> : vérifiez les justificatifs des professionnels (pièce d’identité, RCCM, licence) puis validez ou refusez le dossier avec un motif. Les documents KYC sont privés et ne s’ouvrent que depuis le back-office.</li>
+              <li data-cms="guide-admin.guide-content.li5" data-cms-type="html"><strong>Propriétés</strong> et <strong>Modération</strong> : examinez les annonces « En validation » (textes, médias, prix, position) puis approuvez-les ou rejetez-les avec un motif ; le professionnel est notifié. Vous pouvez aussi suspendre une annonce active.</li>
+              <li data-cms="guide-admin.guide-content.li6" data-cms-type="html"><strong>Plats</strong> : validez les plats ajoutés par les restaurateurs avant qu’ils soient commandables.</li>
+              <li data-cms="guide-admin.guide-content.li7" data-cms-type="html"><strong>Utilisateurs</strong> : recherche, fiche détaillée, suspension ou réactivation d’un compte.</li>
+            </ul>
+
+            <h2 id="reservations" data-cms="guide-admin.guide-content.h24" data-cms-type="text">4. Réservations et litiges</h2>
+            <ul>
+              <li data-cms="guide-admin.guide-content.li8" data-cms-type="html"><strong>Réservations</strong> : liste filtrable par statut, détail du paiement (en ligne, acompte, sur place) ; une annulation par l’administration rembourse intégralement le client sur son portefeuille.</li>
+              <li data-cms="guide-admin.guide-content.li9" data-cms-type="html"><strong>Litiges</strong> : traitez les signalements des clients et des professionnels, échangez avec les parties et clôturez le litige avec une décision.</li>
+            </ul>
+
+            <h2 id="finances" data-cms="guide-admin.guide-content.h25" data-cms-type="text">5. Abonnements et versements</h2>
+            <ul>
+              <li data-cms="guide-admin.guide-content.li10" data-cms-type="html"><strong>Abonnements</strong> : formule et échéance de chaque professionnel, lancement manuel du traitement des renouvellements (rappels et échéances).</li>
+              <li data-cms="guide-admin.guide-content.li11" data-cms-type="html"><strong>Versements</strong> : demandes de retrait des professionnels (minimum 1 000 FCFA). Effectuez le virement sur les coordonnées enregistrées, puis marquez la demande « Versée » avec sa référence, ou « Refusée » avec un motif (le montant revient sur le solde du professionnel).</li>
+            </ul>
+
+            <h2 id="configuration" data-cms="guide-admin.guide-content.h26" data-cms-type="text">6. Configuration de la plateforme</h2>
+            <ul>
+              <li data-cms="guide-admin.guide-content.li12" data-cms-type="html"><strong>Abonnements</strong> : tarifs et limites des formules Starter, Business et Entreprise.</li>
+              <li data-cms="guide-admin.guide-content.li13" data-cms-type="html"><strong>Boosts</strong> : prix du boost payant et nombre de boosts gratuits par formule.</li>
+              <li data-cms="guide-admin.guide-content.li14" data-cms-type="html"><strong>Codes promo</strong> : création et gestion des réductions (pourcentage ou montant, dates de validité, nombre d’utilisations), utilisables sur les réservations et les montées en gamme.</li>
+              <li data-cms="guide-admin.guide-content.li15" data-cms-type="html"><strong>Templates emails</strong>, <strong>Apparence</strong> (couleurs, logo), <strong>Cartes de l’accueil</strong> (Résidence, Hôtel, Immobilier, Restaurant) et <strong>Feature Flags</strong> (activer ou désactiver une fonctionnalité en temps réel, par exemple la visite 3D ou le parrainage).</li>
+            </ul>
+
+            <h2 id="communication" data-cms="guide-admin.guide-content.h27" data-cms-type="text">7. Communication et support</h2>
+            <ul>
+              <li data-cms="guide-admin.guide-content.li16" data-cms-type="html"><strong>Communication</strong> : envoi groupé de notifications push et d’emails à une audience ciblée (clients, professionnels…), diffusion WhatsApp / Telegram, historique des envois et liste des désinscriptions.</li>
+              <li data-cms="guide-admin.guide-content.li17" data-cms-type="html"><strong>Support → Tickets</strong> : réponse aux demandes envoyées depuis l’application ou le formulaire de contact.</li>
+              <li data-cms="guide-admin.guide-content.li18" data-cms-type="html"><strong>Support → Chatbot</strong> : réponses de l’assistant automatique.</li>
+            </ul>
+
+            <h2 id="site" data-cms="guide-admin.guide-content.h28" data-cms-type="text">8. Site vitrine et centre d’aide</h2>
+            <p data-cms="guide-admin.guide-content.p3" data-cms-type="html">Le menu <strong>Site vitrine</strong> permet de modifier les contenus du site public sans déploiement : accueil, à propos, mission, solutions, produits, témoignages, partenariats, articles de presse, blog, carrières, communauté, messages reçus et <strong>FAQ du centre d’aide</strong> (questions, réponses, catégories et ordre d’affichage). Une modification de la FAQ est visible immédiatement dans le <a href="/aide/">centre d’aide</a>.</p>
+
+            <h2 id="journaux" data-cms="guide-admin.guide-content.h29" data-cms-type="text">9. Analytiques et journaux</h2>
+            <ul>
+              <li data-cms="guide-admin.guide-content.li19" data-cms-type="html"><strong>Analytiques</strong> : évolution des inscriptions, réservations et revenus, et rapports exportables.</li>
+              <li data-cms="guide-admin.guide-content.li20" data-cms-type="html"><strong>Journaux</strong> : historique horodaté des actions sensibles des administrateurs (validations, suspensions, versements, configuration), utile en cas de contrôle.</li>
+            </ul>
+
+            <div class="guide-callout guide-callout--warn">
+              <span class="guide-callout__icon" data-cms="guide-admin.guide-content.span1" data-cms-type="text">⚠️</span>
+              <p data-cms="guide-admin.guide-content.p99" data-cms-type="html">Chaque action est enregistrée dans les journaux. Ne validez jamais un versement sans avoir vérifié les coordonnées du professionnel, et ne communiquez aucun document KYC en dehors du back-office.</p>
+            </div>
+            <div class="guide-nav-bottom" data-cms="guide-admin.guide-content.div1" data-cms-type="html">
+              <a href="/documentation/" class="btn btn-outline">← Toute la documentation</a>
+              <a href="/aide/" class="btn btn-primary">Centre d’aide →</a>
+            </div>
+
+          </article>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="../assets/js/main.js" data-base=".."></script>
+</body>
+</html>
