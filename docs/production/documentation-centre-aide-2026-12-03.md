@@ -12,7 +12,7 @@ Chaque page a été comparée au code actuel (application, API, back-office).
 | Guide client | Règle du mot de passe sans « 1 minuscule ». | Incomplet |
 | Guide client | « Réserver une table » présenté comme toujours disponible. Il ne l'est que si le restaurant a activé l'option. | Faux |
 | Guide client | Absents : dates alternatives, adresse approximative puis exacte, bouton « Localiser » dans l'email, rappels 7 jours et 1 jour avant, email d'invitation à laisser un avis. | Manquant |
-| Guides résidence, hôtel, immobilier | Aucune mention des formules (Starter, Business, Entreprise), des boosts, des publications supplémentaires, des codes promo sur l'abonnement, du renouvellement ni du délai de grâce. | Manquant |
+| Guides résidence, hôtel, immobilier | Aucune mention des formules (les formules), des boosts, des publications supplémentaires, des codes promo sur l'abonnement, du renouvellement ni du délai de grâce. | Manquant |
 | Guides résidence, hôtel, immobilier | Vidéo et visite 3D « non disponibles sur tous les comptes » : formules non précisées. | Imprécis |
 | Guides résidence, hôtel, immobilier | Absents : saisie de la position GPS, confidentialité de l'adresse, accès au calendrier depuis le tableau de bord. | Manquant |
 | Guide restaurant | L'activation de la réservation de tables était placée dans l'assistant de création. C'est en réalité l'interrupteur « Proposer la réservation de tables », désactivé par défaut, dans Paramètres → Réservations ou dans l'écran Tables. | Faux |
@@ -46,7 +46,7 @@ Aucune fonctionnalité documentée n'a disparu de l'application : rien n'a donc 
   - nouvelle section « Formule, boosts et visibilité » ;
   - bloc « Position GPS et confidentialité de l'adresse » ;
   - limites de publications par formule ;
-  - vidéo (Business et Entreprise) et visite 3D (Entreprise) ;
+  - vidéo et visite 3D (options non disponibles sur tous les comptes) ;
   - calendrier ouvert depuis le tableau de bord, avec sélecteur d'annonce.
 - **Restaurant** :
   - encadré sur l'interrupteur « Proposer la réservation de tables » (désactivé par défaut, effet sur la fiche client) ;
@@ -54,9 +54,7 @@ Aucune fonctionnalité documentée n'a disparu de l'application : rien n'a donc 
   - adresse toujours visible ;
   - nouvelle section formule et boosts (limites en menus).
 - **Revenus**, 4 nouvelles sections :
-  - **Formules d'abonnement** : tableau, prorata, code promo, lien de renouvellement valable 45 jours, délai de grâce de 7 jours, suspension puis réactivation des annonces ;
-  - **Boosts** : gratuits selon le quota (2 ou 7), payants à 2 000 FCFA, 3 jours ;
-  - **Publications supplémentaires** : 500 FCFA par mois, prorata ;
+  - formules, boosts et publications supplémentaires (retirées depuis, voir le correctif en fin de rapport) ;
   - **Collaborateurs** (rôles Administrateur, Éditeur, Lecteur) **et parrainage**.
 - **Nouveau guide administrateur** (`/documentation/guide-admin.html`) :
   - rôles et 2FA ;
@@ -123,5 +121,24 @@ Aucune fonctionnalité documentée n'a disparu de l'application : rien n'a donc 
 ## 4. Actions manuelles
 
 1. **Captures d'écran** : les guides affichent encore des emplacements « Capture d'écran — … (à venir) ». Il faut des captures réelles de l'application, prises sur un compte de démonstration sans données personnelles.
-2. Si vous modifiez un tarif ou un quota dans Admin → Configuration (formules, boosts), les chiffres écrits dans les guides et la FAQ (9 000, 24 000, 2 000, 500 FCFA, 2 et 7 boosts) ne se mettent pas à jour seuls : mettez à jour la FAQ depuis Admin → Site vitrine → FAQ, et prévenez-moi pour les guides.
+2. (Sans objet depuis le correctif : aucun tarif n’est plus affiché publiquement.)
 3. Toujours en attente de votre accord : la suppression des 14 annonces archivées « Annonce de contrôle modifiée » (comptes 01, 02, 03).
+
+
+---
+
+## Correctif du 03/12/2026 : retrait du modèle économique des pages publiques
+
+À votre demande, les informations sur le modèle économique (formules d'abonnement, tarifs, boosts, publications supplémentaires, limites par formule, codes promo sur l'abonnement, renouvellement) ont été **retirées de toutes les pages publiques**. Elles restent visibles uniquement dans l'espace professionnel de l'application, une fois connecté.
+
+Les éléments retirés :
+- les sections « Formule, boosts et visibilité » des guides résidence, hôtel, immobilier et restaurant ;
+- les sections formules, boosts et publications supplémentaires du guide Revenus, remplacées par une section « Parrainage » et une mention neutre ;
+- les mentions de formules (vidéo, visite 3D, limites d'annonces), revenues au texte neutre « options non disponibles sur tous les comptes » ;
+- dans le guide administrateur : les tarifs, les boosts et la page Abonnements ;
+- dans l'index de la documentation : les cartes, les textes d'introduction et l'index de recherche ;
+- dans la FAQ : la catégorie « Abonnements et boosts » (8 questions) supprimée, et 5 réponses neutralisées (annonce invisible, vidéo, visite 3D, notifications, collaborateurs) ;
+- les données structurées SEO du centre d'aide ;
+- l'entrée « formules et boosts » du chatbot.
+
+Les mentions « Formules et options de mise en avant sont présentées dans votre espace professionnel », qui existaient déjà sur la page Professionnels, sont conservées : elles ne donnent ni tarif ni détail.

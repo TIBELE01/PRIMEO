@@ -184,7 +184,7 @@ export const DEFAULT_FAQ: Array<{ category: string; question: string; answer: st
   {
     "category": "Comptes professionnels",
     "question": "Pourquoi mon annonce n’apparaît-elle pas aux clients ?",
-    "answer": "<p>Vérifiez son statut : <strong>Brouillon</strong> (non soumise), <strong>En validation</strong> (examen par la modération), <strong>Rejetée</strong> (à corriger puis soumettre à nouveau) ou <strong>Suspendue</strong> (masquée temporairement). Seules les annonces <strong>Actives</strong> sont visibles. Modifier une annonce active la renvoie en validation.</p><p>Si votre abonnement n’a pas été renouvelé après le délai de grâce de 7 jours, les annonces au-delà de la limite de la formule Starter (3) sont suspendues ; elles sont réactivées dès le renouvellement.</p>",
+    "answer": "<p>Vérifiez son statut : <strong>Brouillon</strong> (non soumise), <strong>En validation</strong> (examen par la modération), <strong>Rejetée</strong> (à corriger puis soumettre à nouveau) ou <strong>Suspendue</strong> (masquée temporairement). Seules les annonces <strong>Actives</strong> sont visibles. Modifier une annonce active la renvoie en validation.</p>",
     "order": 2
   },
   {
@@ -202,13 +202,13 @@ export const DEFAULT_FAQ: Array<{ category: string; question: string; answer: st
   {
     "category": "Visite 3D, vidéos et médias",
     "question": "Comment ajouter une vidéo ?",
-    "answer": "<p>Choisissez le type de média « Vidéo » à l’étape Médias de l’annonce : <strong>1 vidéo</strong> de présentation (MP4 ou MOV), <strong>100 Mo maximum</strong>. La vidéo est incluse dans les formules <strong>Business</strong> et <strong>Entreprise</strong> ; avec Starter, l’application vous propose de changer de formule.</p>",
+    "answer": "<p>Choisissez le type de média « Vidéo » à l’étape Médias de l’annonce : <strong>1 vidéo</strong> de présentation (MP4 ou MOV), <strong>100 Mo maximum</strong>. Cette option n’est pas disponible sur tous les comptes : l’application vous l’indique au moment du choix.</p>",
     "order": 3
   },
   {
     "category": "Visite 3D, vidéos et médias",
     "question": "Comment créer une visite 3D ?",
-    "answer": "<p>Choisissez le type de média « Visite 3D » à l’étape Médias : ajoutez jusqu’à <strong>10 photos 360°</strong> (équirectangulaires 2:1, 4000×2000 px minimum, 10 Mo maximum chacune). Chaque photo devient une pièce : nommez-les puis créez des liens entre les pièces dans « Visite 3D & navigation ». La visite 3D est réservée à la formule <strong>Entreprise</strong>.</p>",
+    "answer": "<p>Choisissez le type de média « Visite 3D » à l’étape Médias : ajoutez jusqu’à <strong>10 photos 360°</strong> (équirectangulaires 2:1, 4000×2000 px minimum, 10 Mo maximum chacune). Chaque photo devient une pièce : nommez-les puis créez des liens entre les pièces dans « Visite 3D & navigation ». Cette option n’est pas disponible sur tous les comptes.</p>",
     "order": 4
   },
   {
@@ -226,7 +226,7 @@ export const DEFAULT_FAQ: Array<{ category: string; question: string; answer: st
   {
     "category": "Messagerie et notifications",
     "question": "Quelles notifications vais-je recevoir ?",
-    "answer": "<p>Confirmation ou annulation de réservation, paiement réussi ou échoué, nouveaux messages, <strong>rappels 7 jours et 1 jour</strong> avant un séjour, invitation à laisser un avis après le séjour, avis reçus et réponses, récompenses de parrainage. Les professionnels reçoivent aussi les nouvelles réservations et demandes d’intérêt, l’activation et la fin des boosts, les rappels de renouvellement d’abonnement et les reçus de paiement. Selon le cas, elles arrivent par notification push, e-mail et dans l’application.</p>",
+    "answer": "<p>Confirmation ou annulation de réservation, paiement réussi ou échoué, nouveaux messages, <strong>rappels 7 jours et 1 jour</strong> avant un séjour, invitation à laisser un avis après le séjour, avis reçus et réponses, récompenses de parrainage, et pour les professionnels les nouvelles réservations et demandes d’intérêt. Selon le cas, elles arrivent par notification push, e-mail et dans l’application.</p>",
     "order": 2
   },
   {
@@ -394,55 +394,7 @@ export const DEFAULT_FAQ: Array<{ category: string; question: string; answer: st
   {
     "category": "Comptes professionnels",
     "question": "Comment ajouter des collaborateurs à mon compte ?",
-    "answer": "<p>Avec la formule <strong>Entreprise</strong>, ouvrez <strong>Paramètres → Gestion des collaborateurs</strong>, touchez « Inviter » et choisissez le rôle : <strong>Administrateur</strong> (tous les droits), <strong>Éditeur</strong> (annonces et réservations) ou <strong>Lecteur</strong> (consultation). L’invité accepte l’invitation avec le code reçu.</p>",
+    "answer": "<p>Si cette option est disponible pour votre compte, ouvrez <strong>Paramètres → Gestion des collaborateurs</strong>, touchez « Inviter » et choisissez le rôle : <strong>Administrateur</strong> (tous les droits), <strong>Éditeur</strong> (annonces et réservations) ou <strong>Lecteur</strong> (consultation). L’invité accepte l’invitation avec le code reçu.</p>",
     "order": 6
-  },
-  {
-    "category": "Abonnements et boosts",
-    "question": "Quelles sont les formules d’abonnement pour les professionnels ?",
-    "answer": "<p>Toutes les formules sont à <strong>0 % de commission</strong> :</p><ul><li><strong>Starter</strong> (gratuit) : 3 publications, photos uniquement.</li><li><strong>Business</strong> (9 000 FCFA/mois) : 10 publications, vidéo, badge « Vérifié », visibilité +30 %, 2 boosts gratuits par mois, statistiques avancées.</li><li><strong>Entreprise</strong> (24 000 FCFA/mois) : 40 publications (restaurants : illimité), vidéo et visite 3D, badge « Premium », visibilité prioritaire, 7 boosts gratuits par mois, collaborateurs, rapport mensuel PDF, support VIP.</li></ul><p>Détails : <a href=\"/documentation/guide-revenus.html#formules\">formules d’abonnement</a>.</p>",
-    "order": 1
-  },
-  {
-    "category": "Abonnements et boosts",
-    "question": "Comment changer de formule ?",
-    "answer": "<p>Ouvrez <strong>Paramètres → Mon abonnement</strong>, choisissez la formule et payez via la page sécurisée Genius Pay (Mobile Money). La nouvelle formule s’active dès le paiement validé. En cours de mois, vous ne payez que la <strong>différence au prorata</strong> des jours restants.</p>",
-    "order": 2
-  },
-  {
-    "category": "Abonnements et boosts",
-    "question": "Puis-je utiliser un code promo sur mon abonnement ?",
-    "answer": "<p>Oui, lors d’une montée en gamme : dans l’écran Abonnement, saisissez le code puis touchez <strong>« Appliquer »</strong> avant de payer. La réduction apparaît dans le récapitulatif du paiement.</p>",
-    "order": 3
-  },
-  {
-    "category": "Abonnements et boosts",
-    "question": "Comment renouveler mon abonnement ? Le lien de paiement a-t-il une durée de validité ?",
-    "answer": "<p>Avant l’échéance, vous recevez un email avec le bouton <strong>« Payer mon abonnement »</strong>. Ce lien reste valable <strong>45 jours</strong> : à chaque clic, une page de paiement neuve est créée, même plusieurs jours après l’envoi. Si l’abonnement est déjà payé, vous êtes redirigé vers l’écran Abonnement. Vous pouvez aussi renouveler depuis <strong>Paramètres → Mon abonnement</strong>.</p>",
-    "order": 4
-  },
-  {
-    "category": "Abonnements et boosts",
-    "question": "Que se passe-t-il si je ne renouvelle pas mon abonnement ?",
-    "answer": "<p>Vous conservez votre formule pendant un <strong>délai de grâce de 7 jours</strong>. Ensuite, le compte repasse en <strong>Starter</strong> : les annonces au-delà de 3 sont suspendues (jamais supprimées) et les avantages de la formule payante sont retirés. Dès que vous renouvelez, vos annonces suspendues sont réactivées automatiquement.</p>",
-    "order": 5
-  },
-  {
-    "category": "Abonnements et boosts",
-    "question": "Qu’est-ce qu’un boost et combien coûte-t-il ?",
-    "answer": "<p>Un boost place une annonce active <strong>en tête des résultats pendant 3 jours</strong>. Depuis <strong>Paramètres → Boosts d’annonce</strong> :</p><ul><li><strong>boost gratuit</strong> : inclus dans les formules Business (2 par mois) et Entreprise (7 par mois), activé immédiatement ;</li><li><strong>boost payant</strong> : <strong>2 000 FCFA</strong>, disponible avec toutes les formules, activé dès le paiement validé.</li></ul><p>Vos boosts en cours apparaissent dans « Boosts actifs ».</p>",
-    "order": 6
-  },
-  {
-    "category": "Abonnements et boosts",
-    "question": "J’ai atteint la limite de publications de ma formule. Que faire ?",
-    "answer": "<p>Passez à une formule supérieure, ou achetez des <strong>publications supplémentaires</strong> à <strong>500 FCFA par publication et par mois</strong> (premier mois au prorata) depuis le raccourci <strong>« Publications + »</strong> du tableau de bord. La nouvelle limite s’applique dès le paiement validé ; vous recevez une notification et un email de reçu.</p>",
-    "order": 7
-  },
-  {
-    "category": "Abonnements et boosts",
-    "question": "J’ai payé mais mon boost ou ma formule n’est pas encore actif.",
-    "answer": "<p>L’activation est automatique dès que Genius Pay confirme le paiement, en général en quelques instants ; une notification vous le confirme. Si rien ne change après quelques minutes, vérifiez que le paiement a bien abouti (SMS ou email de votre opérateur), puis <a href=\"/contact/\">contactez le support</a> en indiquant la référence du paiement. Ne payez pas une deuxième fois.</p>",
-    "order": 8
   }
 ];

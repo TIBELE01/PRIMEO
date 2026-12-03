@@ -124,14 +124,6 @@ export const DEFAULT_FAQ_ENTRIES: FaqEntry[] = [
     response:
       'Parrainage : partagez votre code (Profil → Parrainage). Vous recevez 250 FCFA sur votre portefeuille Primeo quand un client parrainé a terminé son premier séjour (réservation passée au statut « Terminée » après la date de départ), ou 1 000 FCFA quand un professionnel parrainé voit son dossier validé.',
   },
-  {
-    id: 'pro_plans_boosts',
-    keywords: ['abonnement', 'formule', 'boost', 'publication supplémentaire', 'renouvellement abonnement', 'formule starter', 'formule business', 'formule entreprise'],
-    intent: 'general_inquiry',
-    category: 'Abonnements et boosts',
-    response:
-      'Formules professionnelles (0 % de commission) : Starter gratuit (3 publications), Business 9 000 FCFA/mois (10 publications, vidéo, 2 boosts gratuits/mois) et Entreprise 24 000 FCFA/mois (40 publications, vidéo et visite 3D, 7 boosts gratuits/mois, collaborateurs). Gérez-les dans Paramètres → Mon abonnement. Un boost met une annonce en tête des résultats pendant 3 jours (gratuit selon votre quota, sinon 2 000 FCFA). Publication supplémentaire : 500 FCFA par mois. Le lien de renouvellement reçu par email reste valable 45 jours.',
-  },
 ];
 
 // ── Negative-sentiment detection ───────────────────────────────────────────────
