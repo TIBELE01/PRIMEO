@@ -65,8 +65,10 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
       .then((res) => {
         const d = res.data?.data ?? res.data;
         const arr: any[] = Array.isArray(d) ? d : (d?.items ?? d?.properties ?? d?.data ?? []);
+        // Annonces archivées exclues ; annonces en ligne proposées en premier
         const opts = arr
-          .filter((p) => p?.id && p?.propertyType !== 'restaurant')
+          .filter((p) => p?.id && p?.propertyType !== 'restaurant' && p?.status !== 'archived')
+          .sort((a, b) => Number(b?.status === 'active') - Number(a?.status === 'active'))
           .map((p) => ({ id: String(p.id), title: String(p.title ?? p.name ?? 'Annonce') }));
         if (!alive) return;
         setListings(opts);
