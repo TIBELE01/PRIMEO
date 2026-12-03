@@ -299,7 +299,10 @@ export function ChatScreen({ navigation, route }: Props) {
     // le backend, un objet — on force une chaîne pour ne jamais rendre un objet.
     const content = typeof item.content === 'string' ? item.content : '';
     const isImageMsg = content.startsWith('[Image] ');
-    const imgUri = isImageMsg ? content.replace('[Image] ', '') : null;
+    const rawImg = isImageMsg ? content.replace('[Image] ', '').trim() : null;
+    // Seule une adresse publique (https) est affichable par les deux participants ; une ancienne
+    // adresse locale (blob:, file://) n'existe que sur l'appareil d'origine.
+    const imgUri = rawImg && /^https?:\/\//i.test(rawImg) ? rawImg : null;
 
     return (
       <TouchableOpacity
@@ -310,7 +313,7 @@ export function ChatScreen({ navigation, route }: Props) {
         <View style={[styles.bubble, isMine ? styles.bubbleMine : styles.bubbleTheirs]}>
           {imgUri
             ? <Image source={{ uri: imgUri }} style={styles.msgImage} resizeMode="cover" />
-            : <Text style={[styles.msgText, isMine && styles.msgTextMine]}>{content}</Text>
+            : <Text style={[styles.msgText, isMine && styles.msgTextMine]}>{isImageMsg ? 'Image non disponible' : content}</Text>
           }
           <View style={styles.meta}>
             <Text style={[styles.time, isMine && styles.timeMine]}>{formatTime(item.createdAt)}</Text>
