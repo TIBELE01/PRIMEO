@@ -41,6 +41,9 @@ const envSchema = z.object({
   SUPABASE_URL: z.string().url(),
   SUPABASE_ANON_KEY: z.string().min(1),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  // Clé « secret » (sb_secret_…) : facultative. Avec l'option « IP Address Forwarding » activée
+  // dans Supabase, elle permet de transmettre l'IP réelle de l'utilisateur (sb-forwarded-for).
+  SUPABASE_SECRET_KEY: z.string().min(1).optional(),
 
   // Admin seed
   ADMIN_EMAIL: z.string().email().optional(),

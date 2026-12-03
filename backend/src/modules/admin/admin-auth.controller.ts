@@ -2,6 +2,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../../database/prisma.service';
 import { supabaseAdmin, supabaseAuth } from '../../config/supabase.config';
+import { isSupabaseRateLimited } from '../../common/utils/supabase-errors';
 import { redisSet, redisDel, redisGet } from '../../common/utils/redis-client';
 import { encryptSecret, decryptSecret } from '../../common/utils/secret-crypto';
 import { verifyTotp as verifyTotpCode } from '../../common/utils/totp';
@@ -35,6 +36,7 @@ export async function adminLogin(req: Request, res: Response, next: NextFunction
 
     const { data: signInData, error: signInError } = await supabaseAuth.auth.signInWithPassword({ email, password });
 
+    if (isSupabaseRateLimited(signInError)) return next(new HttpError(429, 'Trop de connexions en cours. Réessayez dans quelques instants.'));
     if (signInError || !signInData.session || !signInData.user) {
       return next(new HttpError(401, 'Identifiants incorrects'));
     }
@@ -151,6 +153,7 @@ export async function adminVerifyTotp(req: Request, res: Response, next: NextFun
     const { data: refreshData, error: refreshError } = await supabaseAuth.auth.refreshSession({
       refresh_token: supabaseRefreshToken,
     });
+    if (isSupabaseRateLimited(refreshError)) return next(new HttpError(429, 'Trop de connexions en cours. Réessayez dans quelques instants.'));
     if (refreshError || !refreshData.session) return next(new HttpError(401, 'Session expirée. Reconnectez-vous.'));
 
     // Cette session a passé le second facteur : elle seule sera acceptée par l'API.

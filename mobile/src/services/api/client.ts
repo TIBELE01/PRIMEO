@@ -117,8 +117,13 @@ apiClient.interceptors.response.use(
       return apiClient(original);
     } catch (refreshError) {
       processQueue(refreshError, null);
-      // Refresh failed — full logout
-      await getAuthStore().getState().logout();
+      // Déconnexion uniquement si le jeton est refusé (401/403). Une limite de requêtes (429),
+      // une erreur serveur ou une coupure réseau ne doit pas déconnecter l'utilisateur :
+      // la session reste valide et la prochaine requête retentera le renouvellement.
+      const status = (refreshError as { response?: { status?: number } })?.response?.status;
+      if (status === 401 || status === 403) {
+        await getAuthStore().getState().logout();
+      }
       return Promise.reject(refreshError);
     } finally {
       isRefreshing = false;

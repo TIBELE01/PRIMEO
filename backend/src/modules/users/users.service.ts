@@ -6,6 +6,7 @@ import { sendEmail } from '../../common/utils/mailer';
 import { logger } from '../../common/utils/logger';
 import { UpdateProfileInput, ChangePasswordInput, DeactivateInput, DeleteAccountInput } from './dto/users.dto';
 import { supabaseAdmin, supabaseAuth } from '../../config/supabase.config';
+import { isSupabaseRateLimited } from '../../common/utils/supabase-errors';
 import { cloudinaryPaths } from '../../config/cloudinary-paths';
 import { renameCloudinaryAsset, setCloudinaryAssetFolder } from '../../common/utils/s3-client';
 import type { AccountType } from '@prisma/client';
@@ -130,6 +131,7 @@ export const usersService = {
       email: user.email,
       password: input.currentPassword,
     });
+    if (isSupabaseRateLimited(signInError)) throw new HttpError(429, 'Trop de tentatives. Réessayez dans quelques instants.');
     if (signInError) throw new HttpError(400, 'Mot de passe actuel incorrect');
 
     // Mettre à jour dans Supabase Auth
@@ -223,6 +225,7 @@ export const usersService = {
       email: user.email,
       password: input.password,
     });
+    if (isSupabaseRateLimited(signInError)) throw new HttpError(429, 'Trop de tentatives. Réessayez dans quelques instants.');
     if (signInError) throw new HttpError(400, 'Mot de passe incorrect');
 
     // Bloquer si réservations futures en cours

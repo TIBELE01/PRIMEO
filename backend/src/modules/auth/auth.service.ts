@@ -19,6 +19,7 @@ import { AccountType, UserStatus } from '@prisma/client';
 import { env } from '../../config/env.config';
 import { orangeSmsConfig } from '../../config/orange-sms.config';
 import { supabaseAdmin, supabaseAuth } from '../../config/supabase.config';
+import { isSupabaseRateLimited } from '../../common/utils/supabase-errors';
 import { getAccountBlock } from '../../common/utils/account-status';
 import { sectorsService } from '../sectors/sectors.service';
 import {
@@ -279,6 +280,7 @@ async function createUserAndSession(input: RegisterInput): Promise<{ message: st
     password: input.password,
   });
 
+  if (isSupabaseRateLimited(signInError)) throw new HttpError(429, 'Trop de connexions en cours. Réessayez dans quelques instants.');
   if (signInError || !signInData.session) {
     logger.error('Erreur signIn bypass', { userId: user.id, error: signInError?.message });
     throw new HttpError(500, 'Compte créé mais erreur de connexion. Reconnectez-vous.');
@@ -518,6 +520,7 @@ export const authService = {
       password: pending.password,
     });
 
+    if (isSupabaseRateLimited(signInError)) throw new HttpError(429, 'Trop de connexions en cours. Réessayez dans quelques instants.');
     if (signInError || !signInData.session) {
       logger.error('Erreur signIn post-création', { userId: user.id, error: signInError?.message });
       throw new HttpError(500, 'Compte créé mais erreur de connexion. Reconnectez-vous.');
@@ -601,6 +604,7 @@ export const authService = {
       password: input.password,
     });
 
+    if (isSupabaseRateLimited(signInError)) throw new HttpError(429, 'Trop de connexions en cours. Réessayez dans quelques instants.');
     if (signInError || !signInData.session || !signInData.user) {
       // Compte suspendu/banni par un admin : Supabase refuse la session (« user_banned »), ce
       // qu'il ne fait qu'APRÈS avoir validé le mot de passe. On affiche alors le vrai motif
@@ -819,6 +823,7 @@ export const authService = {
       refresh_token: supabaseRefreshToken,
     });
 
+    if (isSupabaseRateLimited(refreshError)) throw new HttpError(429, 'Trop de connexions en cours. Réessayez dans quelques instants.');
     if (refreshError || !refreshData.session) {
       throw new HttpError(401, 'Session expirée. Reconnectez-vous.');
     }
@@ -844,6 +849,7 @@ export const authService = {
   async refreshToken(token: string): Promise<{ accessToken: string; refreshToken: string; user?: SafeUser }> {
     const { data, error } = await supabaseAuth.auth.refreshSession({ refresh_token: token });
 
+    if (isSupabaseRateLimited(error)) throw new HttpError(429, 'Trop de connexions en cours. Réessayez dans quelques instants.');
     if (error || !data.session) {
       throw new HttpError(401, 'Jeton de rafraîchissement invalide ou expiré');
     }

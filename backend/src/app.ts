@@ -1,5 +1,6 @@
 // Express application factory — registers all middleware and routes
 import { readableZodMessage } from './common/validators/zod-fr';
+import { requestContextMiddleware } from './common/context/request-context';
 import express, { Application, Request, Response } from 'express';
 import * as Sentry from '@sentry/node';
 import { applyHelmet } from './common/middleware/helmet.middleware';
@@ -67,6 +68,8 @@ export function createApp(): Application {
 
   // Request ID first so all subsequent middleware/logs can reference it
   applyRequestId(app);
+  // IP réelle du client accessible partout (transmise à Supabase Auth)
+  app.use(requestContextMiddleware);
 
   // Security & transport middlewares
   applyHelmet(app);
