@@ -566,8 +566,11 @@ model Property {
   // Spécifique immobilier — date de disponibilité estimée
   availableFrom DateTime?
 
-  // Localisation (§3.4)
+  // Localisation (§3.4) — rue et coordonnées exactes réservées au propriétaire, à
+  // l'admin et aux clients ayant une réservation confirmée ; le public ne voit que
+  // le quartier, la ville et une zone approximative (cf. location-privacy.ts).
   street    String?
+  district  String? // quartier (ex. « Riviera 3, Cocody »)
   city      String
   latitude  Float?
   longitude Float?

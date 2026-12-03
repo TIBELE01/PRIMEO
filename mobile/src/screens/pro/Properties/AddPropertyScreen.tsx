@@ -1,4 +1,5 @@
 ﻿import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import { LocationPicker } from '../../../components/map/LocationPicker';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet,
   Switch, Image, ActivityIndicator, Modal, Alert,
@@ -213,6 +214,19 @@ function StepInformations({ data, onChange, errors, allowedTypes }: any) {
         onChange={(v: string) => onChange('street', v)}
         placeholder="Rue, quartier, commune…"
         error={errors.street}
+      />
+      <TextField
+        label="Quartier"
+        value={data.district}
+        onChange={(v: string) => onChange('district', v)}
+        placeholder="Ex: Riviera 3, Cocody"
+      />
+      <LocationPicker
+        latitude={data.latitude}
+        longitude={data.longitude}
+        street={data.street}
+        city={data.city}
+        onChange={(lat, lng) => { onChange('latitude', lat); onChange('longitude', lng); }}
       />
       <TextField
         label="Pays"
@@ -1286,16 +1300,20 @@ export default function AddPropertyScreen({ navigation, route }: any) {
           type:           p.propertyType,
           description:    p.description,
           city:           p.city,
-          street:         p.street,
-          cuisineType:    p.cuisineType,
+          street:         p.street ?? undefined,
+          district:       p.district ?? undefined,
+          latitude:       p.latitude ?? undefined,
+          longitude:      p.longitude ?? undefined,
+          cuisineType:    p.cuisineType ?? undefined,
           bedrooms:       p.bedrooms      ?? prev.bedrooms,
           beds:           p.beds          ?? prev.beds,
           bathrooms:      p.bathrooms     ?? prev.bathrooms,
           capacity:       p.capacity      ?? prev.capacity,
-          surface:        p.surface       ?? prev.surface,
+          // Décimal Prisma servi en texte (« 80 ») : reconverti en nombre
+          surface:        p.surface != null && p.surface !== '' ? Number(p.surface) : prev.surface,
           rooms:          p.rooms         ?? prev.rooms,
-          floor:          p.floor         ?? rules.floor,
-          yearBuilt:      p.yearBuilt,
+          floor:          p.floor         ?? rules.floor ?? undefined,
+          yearBuilt:      p.yearBuilt ?? undefined,
           availabilityDate: p.availabilityDate ? String(p.availabilityDate).split('T')[0] : undefined,
           diagnostics:    p.diagnostics   ?? {},
           roomTypes:      p.roomTypes     ?? [],
@@ -1360,6 +1378,9 @@ export default function AddPropertyScreen({ navigation, route }: any) {
         description:   formData.description,
         city:          formData.city,
         street:        formData.street,
+        district:      formData.district || undefined,
+        latitude:      formData.latitude,
+        longitude:     formData.longitude,
         amenities:     formData.amenities ?? [],
         // Séjours : les 3 modes toujours proposés ; restaurants et immobilier : paiement sur place
         paymentOptions: (type === 'residence' || type === 'hotel') ? ALL_PAYMENT_OPTIONS : ((formData.paymentOptions as string[]) ?? ['zero_online']),
@@ -1420,6 +1441,9 @@ export default function AddPropertyScreen({ navigation, route }: any) {
         });
       }
       // Restaurant : on envoie juste les champs de base (menu géré séparément)
+
+      // Champs vides servis à null par l'API : on ne les renvoie pas (la validation attend un nombre ou rien)
+      for (const k of Object.keys(payload)) if (payload[k] === null) delete payload[k];
 
       let propId: string;
       if (isEdit && editId) {

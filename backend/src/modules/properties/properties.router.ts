@@ -61,7 +61,7 @@ import { validate } from '../../common/validators/validation.middleware';
 import { parseId } from '../../common/validators/parse-id.middleware';
 import { PROFESSIONAL_ROLES } from '../../common/constants/roles';
 import {
-  CreatePropertyDto,
+  CreatePropertyBody,
   UpdatePropertyDto,
   SearchPropertiesDto,
   AddMediaDto,
@@ -91,7 +91,7 @@ propertiesRouter.post(
   authenticate,
   authorize('professional_hebergement', 'professional_hotel', 'professional_immobilier', 'restaurateur'),
   requireKycApproved,
-  validate(CreatePropertyDto),
+  validate(CreatePropertyBody),
   createProperty
 );
 

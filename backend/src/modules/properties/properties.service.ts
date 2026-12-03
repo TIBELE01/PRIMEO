@@ -1,4 +1,5 @@
 // Properties service — CRUD, search, geo, media signing, admin moderation
+import { applyLocationPrivacy, isAlwaysExact, EXACT_LOCATION_BOOKING_STATUSES } from './location-privacy';
 import * as crypto from 'crypto';
 import { getPlanDetails, isFeatureEnabled } from '../../common/constants/subscription-plans';
 import { sectorsService } from '../sectors/sectors.service';
@@ -26,7 +27,11 @@ import {
  * les écrans — qui lisent indifféremment `media`, `images` ou `mainImageUrl` —
  * affichent correctement les photos. Source unique de vérité : la relation `media`.
  */
-export function serializeProperty<T extends Record<string, unknown>>(property: T): T {
+/**
+ * @param opts.exactLocation adresse exacte (propriétaire, admin, client confirmé) ;
+ * par défaut la localisation est approximative (listes publiques, favoris).
+ */
+export function serializeProperty<T extends Record<string, unknown>>(property: T, opts: { exactLocation?: boolean } = {}): T {
   const allMedia = (property as { media?: Array<{ url: string; isPrimary?: boolean; mediaType?: string }> }).media ?? [];
   // Vidéo réservée aux formules Business / Entreprise : masquée si la formule du propriétaire ne l'inclut plus
   const media = videoAllowed(property) ? allMedia : allMedia.filter((m) => m.mediaType !== 'video');
@@ -39,7 +44,7 @@ export function serializeProperty<T extends Record<string, unknown>>(property: T
   const coverFallback = (video ? videoPosterUrl(video.url) : null)
     ?? (scenes[0]?.url ? panoramaCoverUrl(scenes[0].url) : null);
   return {
-    ...property,
+    ...applyLocationPrivacy(property, !!opts.exactLocation),
     media,
     images: media,
     mainImageUrl: primary?.url ?? coverFallback,
@@ -110,6 +115,21 @@ function serializeList<T extends Record<string, unknown>>(result: {
   return { ...result, data: result.data.map((p) => serializeProperty(p)) };
 }
 
+/** Adresse exacte : propriétaire, admin, ou client ayant une réservation confirmée/terminée sur ce bien. */
+async function canSeeExactLocation(
+  property: { id: string; ownerId: string; propertyType: string },
+  viewer?: { id: string; role?: string },
+): Promise<boolean> {
+  if (isAlwaysExact(property)) return true;
+  if (!viewer) return false;
+  if (viewer.id === property.ownerId || viewer.role === 'admin') return true;
+  const booking = await prisma.booking.findFirst({
+    where: { propertyId: property.id, clientId: viewer.id, status: { in: [...EXACT_LOCATION_BOOKING_STATUSES] } },
+    select: { id: true },
+  });
+  return !!booking;
+}
+
 export const propertiesService = {
   async search(params: SearchPropertiesInput) {
     const result = await searchService.search(params);
@@ -159,7 +179,8 @@ export const propertiesService = {
 
     const planType = (property as any).owner?.subscription?.planType ?? '';
     const badgeType = planType === 'entreprise' ? 'premium' : planType === 'business' ? 'verified' : null;
-    return serializeProperty({ ...(property as Record<string, unknown>), badgeType });
+    const exactLocation = await canSeeExactLocation(property, viewer);
+    return serializeProperty({ ...(property as Record<string, unknown>), badgeType }, { exactLocation });
   },
 
   /**
@@ -259,6 +280,7 @@ export const propertiesService = {
         pricePerMonth: input.pricePerMonth,
         priceSale: input.priceSale,
         street: input.street,
+        district: input.district || null,
         city: input.city,
         latitude,
         longitude,
@@ -313,7 +335,7 @@ export const propertiesService = {
           cuisineType: source.cuisineType,
           openingHours: (source.openingHours ?? undefined) as Prisma.InputJsonValue | undefined,
           availableFrom: source.availableFrom,
-          street: source.street, city: source.city, latitude: source.latitude, longitude: source.longitude,
+          street: source.street, district: source.district, city: source.city, latitude: source.latitude, longitude: source.longitude,
           amenities: source.amenities, paymentOptions: source.paymentOptions,
           rules: (source.rules ?? undefined) as Prisma.InputJsonValue | undefined,
           floor: source.floor, yearBuilt: source.yearBuilt, availabilityDate: source.availabilityDate,
@@ -365,7 +387,11 @@ export const propertiesService = {
     // Re-geocode when address fields change
     let latitude = input.latitude ?? property.latitude ?? undefined;
     let longitude = input.longitude ?? property.longitude ?? undefined;
-    if (input.street !== undefined || input.city !== undefined) {
+    // Point placé par le professionnel sur la carte : prioritaire sur le géocodage de l'adresse.
+    const explicitPoint = input.latitude !== undefined && input.longitude !== undefined;
+    const addressChanged = (input.street !== undefined && input.street !== property.street)
+      || (input.city !== undefined && input.city !== property.city);
+    if (!explicitPoint && addressChanged) {
       const street = input.street ?? property.street ?? '';
       const city = input.city ?? property.city;
       const geo = await geocodeAddress(`${street}, ${city}, Côte d'Ivoire`);

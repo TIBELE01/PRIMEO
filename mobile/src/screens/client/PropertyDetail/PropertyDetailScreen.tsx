@@ -491,7 +491,10 @@ export function PropertyDetailScreen() {
             latitude={property.latitude}
             longitude={property.longitude}
             city={property.city}
-            isBooked={false}
+            district={(property as any).district}
+            street={(property as any).street}
+            precision={(property as any).locationPrecision}
+            radius={(property as any).approximateRadius}
             color={theme.color}
           />
         </Accordion>

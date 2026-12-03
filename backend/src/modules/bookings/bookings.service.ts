@@ -1,3 +1,4 @@
+import { applyLocationPrivacy } from '../properties/location-privacy';
 // Bookings service — availability check, Genius Pay initiation, status transitions
 import { propertyEventsService } from '../analytics/property-events.service';
 import { prisma } from '../../database/prisma.service';
@@ -309,8 +310,9 @@ export const bookingsService = {
 
     // Hide street unless booking is active/complete
     const showStreet = booking.status === 'confirmed' || booking.status === 'completed';
-    if (!showStreet) {
-      (booking.property as { street?: string | null }).street = null;
+    if (!showStreet && !isOwner && !isAdmin) {
+      // Avant confirmation : ni rue ni coordonnées exactes (zone approximative seulement)
+      Object.assign(booking, { property: applyLocationPrivacy(booking.property as unknown as Record<string, unknown>, false) });
     }
 
     return booking;

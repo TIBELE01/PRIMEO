@@ -131,6 +131,11 @@ export function ProfileScreen({ navigation }: Props) {
     birthDate?: string;
     gender?: string;
   };
+  // ISO servi par l'API → JJ/MM/AAAA
+  const formatBirthDate = (v?: string | null) => {
+    const m = v ? /^(\d{4})-(\d{2})-(\d{2})/.exec(v) : null;
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : undefined;
+  };
   const genderLabel =
     detailUser.gender === 'male' ? 'Homme'
     : detailUser.gender === 'female' ? 'Femme'
@@ -260,7 +265,7 @@ export function ProfileScreen({ navigation }: Props) {
         >
           <ProfileInfoRow icon="mail-outline" label="Email" value={user.email} color={ACCENT} />
           <ProfileInfoRow icon="call-outline" label="Téléphone" value={user.phone} color={ACCENT} />
-          <ProfileInfoRow icon="gift-outline" label="Date de naissance" value={detailUser.birthDate ?? detailUser.dateOfBirth} color={ACCENT} />
+          <ProfileInfoRow icon="gift-outline" label="Date de naissance" value={formatBirthDate(detailUser.birthDate ?? detailUser.dateOfBirth)} color={ACCENT} />
           <ProfileInfoRow icon="male-female-outline" label="Genre" value={genderLabel} color={ACCENT} />
           <ProfileActionRow icon="create-outline" label="Modifier mes informations" color={ACCENT} last onPress={() => navigation.navigate('EditProfile')} />
         </ProfileAccordion>

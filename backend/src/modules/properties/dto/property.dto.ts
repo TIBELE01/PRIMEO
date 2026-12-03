@@ -12,6 +12,34 @@ const PROPERTY_TYPES = [
 
 const PAYMENT_OPTIONS = ['full_online', 'ten_percent_online', 'zero_online'] as const;
 
+/**
+ * Les formulaires renvoient l'annonce telle que l'API la sert : champs absents à `null`
+ * et décimaux Prisma (`surface`) en texte (« 80 »). On les ramène à la forme attendue
+ * (null → absent, nombre en texte → nombre) avant validation, au lieu de refuser
+ * toute la modification.
+ */
+const NUMERIC_FIELDS = [
+  'rooms', 'bedrooms', 'beds', 'bathrooms', 'surface', 'capacity',
+  'pricePerNight', 'pricePerMonth', 'priceSale', 'latitude', 'longitude', 'floor', 'yearBuilt',
+] as const;
+
+export function normalizePropertyInput(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (v === null) continue;
+    if ((NUMERIC_FIELDS as readonly string[]).includes(k) && typeof v === 'string') {
+      const t = v.trim().replace(',', '.');
+      if (t === '') continue;
+      const n = Number(t);
+      out[k] = Number.isFinite(n) ? n : v;
+      continue;
+    }
+    out[k] = v;
+  }
+  return out;
+}
+
 export const CreatePropertyDto = z
   .object({
     title: z.string().min(3).max(200).trim(),
@@ -33,6 +61,7 @@ export const CreatePropertyDto = z
 
     // Localisation
     street: z.string().min(3).max(200).trim().optional(),
+    district: z.string().trim().max(120).optional(),
     city: z.string().min(2).max(100).trim(),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
@@ -79,8 +108,9 @@ export const CreatePropertyDto = z
   );
 
 export type CreatePropertyInput = z.infer<typeof CreatePropertyDto>;
+export const CreatePropertyBody = z.preprocess(normalizePropertyInput, CreatePropertyDto);
 
-export const UpdatePropertyDto = z.object({
+const UpdatePropertyShape = z.object({
   title:         z.string().min(3).max(200).trim().optional(),
   description:   z.string().min(10).max(5000).trim().optional(),
   rooms:         z.number().int().positive().optional(),
@@ -93,6 +123,7 @@ export const UpdatePropertyDto = z.object({
   pricePerMonth: z.number().int().positive().optional(),
   priceSale:     z.number().int().positive().optional(),
   street:        z.string().min(3).max(200).trim().optional(),
+  district:      z.string().trim().max(120).optional(),
   city:          z.string().min(2).max(100).trim().optional(),
   latitude:      z.number().min(-90).max(90).optional(),
   longitude:     z.number().min(-180).max(180).optional(),
@@ -119,7 +150,8 @@ export const UpdatePropertyDto = z.object({
     )
     .optional(),
 });
-export type UpdatePropertyInput = z.infer<typeof UpdatePropertyDto>;
+export const UpdatePropertyDto = z.preprocess(normalizePropertyInput, UpdatePropertyShape);
+export type UpdatePropertyInput = z.infer<typeof UpdatePropertyShape>;
 
 export const SearchPropertiesDto = z
   .object({

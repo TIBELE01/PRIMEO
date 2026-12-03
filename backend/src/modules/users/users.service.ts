@@ -82,7 +82,7 @@ export const usersService = {
     if (input.firstName !== undefined)  userFields.firstName = input.firstName;
     if (input.lastName !== undefined)   userFields.lastName = input.lastName;
     if (input.phone !== undefined)      userFields.phone = input.phone;
-    if (input.birthDate !== undefined)  userFields.birthDate = input.birthDate ? new Date(input.birthDate) : null;
+    if (input.birthDate !== undefined)  userFields.birthDate = input.birthDate ? new Date(`${input.birthDate.slice(0, 10)}T00:00:00Z`) : null;
     if (input.gender !== undefined)     userFields.gender = input.gender;
     if (input.avatarUrl !== undefined)  userFields.avatarUrl = input.avatarUrl
       ? await relocateAvatar(input.avatarUrl, user.accountType, id)

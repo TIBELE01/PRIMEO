@@ -79,6 +79,8 @@ export default function EditProfileScreen() {
   // Champs personnels
   const proUser = user as typeof user & {
     dateOfBirth?: string;
+    birthDate?: string | null;
+    professionalProfile?: { businessName?: string | null; rccm?: string | null; taxId?: string | null; description?: string | null } | null;
     gender?: string;
     businessName?: string;
     rccm?: string;
@@ -89,15 +91,17 @@ export default function EditProfileScreen() {
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
-  const [dateOfBirth, setDateOfBirth] = useState(proUser?.dateOfBirth ?? '');
+  // L'API renvoie `birthDate` en ISO (« 1995-04-12T00:00:00.000Z ») : on garde AAAA-MM-JJ
+  const [dateOfBirth, setDateOfBirth] = useState(String(proUser?.birthDate ?? proUser?.dateOfBirth ?? '').slice(0, 10));
   const [gender, setGender] = useState(proUser?.gender ?? '');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? '');
 
   // Champs professionnels
-  const [businessName, setBusinessName] = useState(proUser?.businessName ?? '');
-  const [rccm, setRccm] = useState(proUser?.rccm ?? '');
-  const [taxId, setTaxId] = useState(proUser?.taxId ?? '');
-  const [description, setDescription] = useState(proUser?.description ?? '');
+  const pp = proUser?.professionalProfile;
+  const [businessName, setBusinessName] = useState(proUser?.businessName ?? pp?.businessName ?? '');
+  const [rccm, setRccm] = useState(proUser?.rccm ?? pp?.rccm ?? '');
+  const [taxId, setTaxId] = useState(proUser?.taxId ?? pp?.taxId ?? '');
+  const [description, setDescription] = useState(proUser?.description ?? pp?.description ?? '');
 
   const [loading, setLoading] = useState(false);
 
@@ -108,7 +112,12 @@ export default function EditProfileScreen() {
   const validate = (): string | null => {
     if (!firstName.trim()) return 'Le prénom est requis.';
     if (!lastName.trim()) return 'Le nom est requis.';
-    if (dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) {
+    if (firstName.trim().length < 2) return 'Le prénom doit contenir au moins 2 caractères.';
+    if (lastName.trim().length < 2) return 'Le nom doit contenir au moins 2 caractères.';
+    if (phone.trim() && !/^\+?[0-9]{8,15}$/.test(phone.trim().replace(/[\s.-]/g, ''))) {
+      return 'Le numéro de téléphone est invalide (ex. +225 07 01 02 03 04).';
+    }
+    if (dateOfBirth.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth.trim())) {
       return 'La date de naissance doit être au format AAAA-MM-JJ.';
     }
     if (professional && !businessName.trim()) {
@@ -131,7 +140,8 @@ export default function EditProfileScreen() {
       const payload: Record<string, unknown> = {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
-        phone: phone.trim(),
+        // Téléphone vide (compte Google) : non envoyé, sinon l'API refusait tout le formulaire
+        ...(phone.trim() && { phone: phone.trim() }),
         ...(dateOfBirth.trim() && { birthDate: dateOfBirth.trim() }),
         ...(gender && gender !== 'prefer_not_to_say' && { gender }),
         ...(avatarUrl.trim() && { avatarUrl: avatarUrl.trim() }),
