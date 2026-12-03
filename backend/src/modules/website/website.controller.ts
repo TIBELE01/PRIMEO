@@ -755,6 +755,16 @@ export async function subscribeNewsletter(req: Request, res: Response, next: Nex
   } catch (e) { next(e); }
 }
 
+// Slug d'URL : minuscules, sans accents ni espaces (un slug saisi « Immobilier » devient « immobilier »)
+export function toSlug(value: string): string {
+  return String(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s-]/g, '').trim().replace(/[\s-]+/g, '-').replace(/^-|-$/g, '');
+}
+
+export async function getBlogComments(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try { res.json(await websiteService.getBlogComments(req.params.postId)); } catch (e) { next(e); }
+}
+
 export async function addBlogComment(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const schema = zBlog.object({ name: zBlog.string().min(1), email: zBlog.string().email(), comment: zBlog.string().min(5).max(2000) });
@@ -784,7 +794,8 @@ export async function adminCreateBlogPost(req: Request, res: Response, next: Nex
   try {
     const { title, slug, excerpt, contentHtml, author, readingTime, status, publishedAt, categoryIds } = req.body;
     if (!title || !contentHtml) { res.status(400).json({ message: 'Titre et contenu requis' }); return; }
-    const generatedSlug = slug || title.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-');
+    const generatedSlug = toSlug(slug && String(slug).trim() ? slug : title);
+    if (!generatedSlug) { res.status(400).json({ message: 'Slug invalide' }); return; }
     res.status(201).json(await websiteService.adminCreateBlogPost({
       title, slug: generatedSlug, excerpt, contentHtml,
       author: author || 'Équipe Primeo',
@@ -799,7 +810,7 @@ export async function adminUpdateBlogPost(req: Request, res: Response, next: Nex
   try {
     const { title, slug, excerpt, contentHtml, author, readingTime, status, publishedAt, categoryIds } = req.body;
     res.json(await websiteService.adminUpdateBlogPost(req.params.id, {
-      title, slug, excerpt, contentHtml, author,
+      title, slug: slug !== undefined && String(slug).trim() ? toSlug(slug) : undefined, excerpt, contentHtml, author,
       readingTime: readingTime !== undefined ? Number(readingTime) : undefined,
       status, publishedAt, categoryIds: Array.isArray(categoryIds) ? categoryIds : undefined,
     }));

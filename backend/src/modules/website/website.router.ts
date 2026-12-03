@@ -254,6 +254,7 @@ websiteRouter.get('/blog/posts',              c.getBlogPosts);
 websiteRouter.get('/blog/posts/:slug/related', c.getRelatedPosts);
 websiteRouter.get('/blog/posts/:slug',        c.getBlogPost);
 websiteRouter.post('/blog/subscribe',         c.subscribeNewsletter);
+websiteRouter.get('/blog/posts/:postId/comments',  c.getBlogComments);
 websiteRouter.post('/blog/posts/:postId/comments', c.addBlogComment);
 
 // ── Admin — Blog ───────────────────────────────────────────────────────────────

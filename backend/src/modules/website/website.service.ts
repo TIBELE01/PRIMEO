@@ -1347,6 +1347,16 @@ export const websiteService = {
     return sub;
   },
 
+  // Commentaires approuvés d'un article (lecture publique, sans l'email de l'auteur)
+  async getBlogComments(postId: string) {
+    return prisma.blogComment.findMany({
+      where: { postId, status: 'approved', post: { status: 'published' } },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, name: true, comment: true, createdAt: true },
+      take: 200,
+    });
+  },
+
   async addBlogComment(postId: string, data: { name: string; email: string; comment: string }) {
     const post = await prisma.blogPost.findUnique({ where: { id: postId } });
     if (!post) throw createHttpError(404, 'Article introuvable');
