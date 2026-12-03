@@ -623,6 +623,34 @@ export function renderLocalTemplate(
       };
     }
 
+    // ── 23 · Invitation à laisser un avis (client, lendemain du départ) ────────
+    case 23: {
+      const reviewUrl = p('reviewUrl') || appUrl('/');
+      const isTable = p('kind') === 'restaurant';
+      return {
+        subject: isTable
+          ? `Comment s’est passé votre repas chez ${p('propertyTitle')} ?`
+          : `Comment s’est passé votre séjour à ${p('propertyTitle')} ?`,
+        html: renderEmail({
+          title: 'Votre avis compte',
+          accent: 'primary',
+          preheader: 'Une minute pour partager votre expérience.',
+          body:
+            heading('⭐ Votre avis compte') +
+            greeting(p('firstName')) +
+            paragraph(
+              isTable
+                ? `Merci d’avoir réservé chez <strong>${p('propertyTitle')}</strong>. Comment s’est passé votre repas ?`
+                : `Merci d’avoir séjourné à <strong>${p('propertyTitle')}</strong>${p('endDate') ? ` (départ le ${p('endDate')})` : ''}. Comment s’est passé votre séjour ?`,
+            ) +
+            paragraph('Votre note et votre commentaire aident les autres voyageurs à choisir et permettent à l’établissement de s’améliorer. Cela prend moins d’une minute.') +
+            button(reviewUrl, 'Laisser mon avis', 'primary') +
+            muted('Vous pouvez laisser un avis pendant 30 jours après votre départ. Il sera publié sur la fiche de l’annonce.') +
+            signature(),
+        }),
+      };
+    }
+
     // ── Défaut ──────────────────────────────────────────────────────────────
     default:
       return {

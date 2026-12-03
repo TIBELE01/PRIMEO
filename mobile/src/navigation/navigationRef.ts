@@ -27,7 +27,12 @@ export function navigateFromNotification(data: Record<string, unknown> | undefin
   ];
 
   try {
-    if (chatTypes.includes(type) && bookingId) {
+    if (type === 'review_request' && bookingId) {
+      // Invitation à laisser un avis → formulaire directement
+      navigationRef.dispatch(
+        CommonActions.navigate('Réservations', { screen: 'WriteReview', params: { bookingId, propertyId: String(data.propertyId ?? '') } }),
+      );
+    } else if (chatTypes.includes(type) && bookingId) {
       navigationRef.dispatch(
         CommonActions.navigate('Messages', { screen: 'Chat', params: { bookingId, recipientName } }),
       );

@@ -121,6 +121,18 @@ const linking = {
       };
     }
 
+    // Invitation à laisser un avis (email du lendemain du départ) :
+    // /bookings/<id>/review → formulaire d'avis de la réservation (client connecté).
+    const reviewLink = pathPart.replace(/^\//, '').match(/^bookings\/([A-Za-z0-9_-]+)\/review\/?$/);
+    if (reviewLink && useAuthStore.getState().user?.role === 'client') {
+      return {
+        routes: [{
+          name: 'MainTabs',
+          state: { routes: [{ name: 'Réservations', state: { index: 1, routes: [{ name: 'MyBookings' }, { name: 'WriteReview', params: { bookingId: reviewLink[1], propertyId: '' } }] } }] },
+        }],
+      };
+    }
+
     // Lien de parrainage partagé : /register?ref=CODE → écran d'inscription, code prérempli.
     // Un utilisateur déjà connecté est simplement ramené à son accueil.
     if (pathPart.replace(/^\//, '').toLowerCase() === 'register') {

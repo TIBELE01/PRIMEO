@@ -130,6 +130,15 @@ adminRouter.post('/users/:id/monthly-report', parseId, async (req, res, next) =>
     res.json({ sent });
   } catch (err) { next(err); }
 });
+// Lance immédiatement la clôture des séjours passés et l'envoi des invitations à laisser un avis
+adminRouter.post('/bookings/run-completion', async (req, res, next) => {
+  try {
+    const { runBookingCompletion, sendReviewInvitations } = await import('../../jobs/booking-completion.job');
+    const { completed } = await runBookingCompletion();
+    const invitations = await sendReviewInvitations();
+    res.json({ completed, invitations });
+  } catch (err) { next(err); }
+});
 // Lance immédiatement le traitement quotidien des abonnements (rappels J-3, liens, grâce, rétrogradation)
 adminRouter.post('/subscriptions/run-renewals', async (req, res, next) => {
   try {

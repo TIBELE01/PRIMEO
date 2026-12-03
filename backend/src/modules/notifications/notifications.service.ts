@@ -47,6 +47,11 @@ function buildInAppContent(type: NotificationType, data: NotificationData): { ti
         body: `La réservation à ${data['propertyTitle'] ?? 'votre hébergement'}${data['startDate'] ? ` (${data['startDate']})` : ''} a été annulée${by}.`,
       };
     }
+    case 'review_request':
+      return {
+        title: '⭐ Comment s’est passé votre séjour ?',
+        body: `Partagez votre avis sur ${data['propertyTitle'] ?? 'votre séjour'} : il aide les autres voyageurs et l’établissement.`,
+      };
     case 'stay_reminder':
       if (String(data['daysBefore'] ?? '') === '7') {
         return {
@@ -282,6 +287,7 @@ async function dispatchEmail(
     payment_success:        t.paymentReceipt,
     new_message:            t.newMessage,
     stay_reminder:          t.stayReminder,
+    review_request:         t.reviewRequest,
     review_received:        t.reviewReceived,
     review_reply:           t.reviewReply,
     dispute_opened:         t.disputeOpened,

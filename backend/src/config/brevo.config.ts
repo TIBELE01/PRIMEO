@@ -36,5 +36,6 @@ export const brevoConfig = {
     boostExpiryReminder: 20, // boost bientôt expiré
     disputeOpened: 21, // litige ouvert — administrateurs
     disputeResolved: 22, // litige résolu — client et professionnel
+    reviewRequest: 23, // invitation à laisser un avis — client, lendemain du départ
   },
 } as const;
