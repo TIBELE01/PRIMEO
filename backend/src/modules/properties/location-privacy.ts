@@ -71,7 +71,11 @@ export function directionsLink(p: {
 }): { directionsUrl: string; directionsLabel: string; address: string } | null {
   const hasPoint = typeof p.latitude === 'number' && typeof p.longitude === 'number'
     && Number.isFinite(p.latitude) && Number.isFinite(p.longitude);
-  const address = [p.street, p.city].filter((s) => typeof s === 'string' && s.trim()).join(', ');
+  // La rue saisie contient souvent déjà la ville (« …, Yamoussoukro ») : ne pas la répéter.
+  const street = p.street?.trim() ?? '';
+  const city = p.city?.trim() ?? '';
+  const cityInStreet = !!city && street.toLowerCase().includes(city.toLowerCase());
+  const address = [street, cityInStreet ? '' : city].filter(Boolean).join(', ');
   if (!hasPoint && !address) return null;
   const destination = hasPoint ? `${p.latitude},${p.longitude}` : `${address}, Côte d'Ivoire`;
   return {

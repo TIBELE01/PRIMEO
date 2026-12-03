@@ -120,7 +120,7 @@ export function renderLocalTemplate(
             ]),
         { label: 'Adresse', value: escHtml(p('address')) },
         { label: 'Heure', value: p('reservationTime') },
-        { label: 'Voyageurs', value: p('guests') },
+        { label: isTable ? 'Personnes' : 'Voyageurs', value: p('guests') },
         { label: 'Montant total', value: fmtMoney(params['totalAmount']), highlight: true },
         { label: 'Déjà payé', value: fmtMoney(params['amountPaid']) },
         { label: 'Solde restant', value: fmtMoney(params['balanceDue']) },
@@ -129,13 +129,17 @@ export function renderLocalTemplate(
       return {
         subject: isTable
           ? `Table confirmée — ${p('propertyTitle')}`
-          : `Réservation confirmée — ${p('propertyTitle')}`,
+          : isInterest
+            ? `Demande acceptée — ${p('propertyTitle')}`
+            : `Réservation confirmée — ${p('propertyTitle')}`,
         html: renderEmail({
-          title: 'Réservation confirmée',
+          title: isInterest ? 'Demande acceptée' : 'Réservation confirmée',
           accent: 'success',
-          preheader: 'Votre réservation est confirmée. Retrouvez tous les détails ici.',
+          preheader: isInterest
+            ? 'Le professionnel a accepté votre demande. Retrouvez tous les détails ici.'
+            : 'Votre réservation est confirmée. Retrouvez tous les détails ici.',
           body:
-            heading('✅ Votre réservation est confirmée', 'success') +
+            heading(isInterest ? '✅ Votre demande est acceptée' : '✅ Votre réservation est confirmée', 'success') +
             greeting(p('firstName')) +
             paragraph(
               isInterest

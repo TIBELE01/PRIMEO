@@ -82,6 +82,17 @@ describe('Email de confirmation — bouton itinéraire', () => {
     expect(html).toContain('Rue &lt;b&gt;1&lt;/b&gt;, Abidjan');
   });
 
+  it("adresse : la ville n'est pas répétée si la rue la contient déjà", () => {
+    expect(directionsLink({ propertyType: 'hotel', latitude: 1, longitude: 1, street: 'Avenue X, Yamoussoukro', city: 'Yamoussoukro' })!.address)
+      .toBe('Avenue X, Yamoussoukro');
+  });
+
+  it('template 3 demande immobilière : objet et titre « Demande acceptée »', () => {
+    const r = renderLocalTemplate(3, { propertyTitle: 'Villa', mode: 'interest' });
+    expect(r.subject).toBe('Demande acceptée — Villa');
+    expect(r.html).toContain('Votre demande est acceptée');
+  });
+
   it('template 3 sans itinéraire (ou lien non Google) : pas de bouton', () => {
     expect(renderLocalTemplate(3, { propertyTitle: 'S' }).html).not.toContain('Localiser');
     expect(renderLocalTemplate(3, { propertyTitle: 'S', directionsUrl: 'https://evil.example', directionsLabel: 'Localiser' }).html).not.toContain('evil.example');
