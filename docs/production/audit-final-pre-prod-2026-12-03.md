@@ -13,8 +13,8 @@ Règle suivie : un point n'est marqué OK que s'il a été exécuté et vérifi�
 | Indicateur | Valeur |
 |---|---|
 | Score de préparation | **88 %** |
-| Anomalies détectées | **9** |
-| Anomalies corrigées et re-testées | **6** |
+| Anomalies détectées | **10** |
+| Anomalies corrigées et re-testées | **7** |
 | Anomalies restantes | **3** (toutes demandent une action manuelle de votre part) |
 | Verdict | **Prêt avec réserves** |
 
@@ -55,7 +55,25 @@ Les parcours testés par l'API (scripts) et par le navigateur (Playwright) sont 
 
 ### B.3 Application — pros (01, 02, 03, 07 et pro neuf)
 Tous les parcours métier testés par l'API sont OK : propriétés, calendrier, iCal, réservations reçues, acceptation, refus, messagerie, avis, portefeuille, statistiques, menus et commandes du restaurant.
-Parcours Playwright des comptes pros : résultats ajoutés dès la fin de l'exécution.
+**Parcours Playwright de l'application connectée** : comptes 01, 02, 03 et 07, un à la fois, 6 onglets chacun (Accueil, Propriétés/Établissements/Biens/Menu, Réservations ou Commandes, Statistiques, Messages, Paramètres). Chaque élément cliquable a été actionné.
+
+| Compte | Écrans | Erreur JS | API en erreur | Console | « Sans effet » |
+|---|---|---|---|---|---|
+| 01 résidence | 6 | 0 | 0 | 0 | 8, tous des faux positifs |
+| 02 hôtel | 6 | 0 | 0 | 2, voir ci-dessous | 8, tous des faux positifs |
+| 03 immobilier | 6 | 0 | 0 | 0 | 8, tous des faux positifs |
+| 07 restaurant | 6 | 0 | 0 | 0 | 10, tous des faux positifs |
+
+Les faux positifs « sans effet » sont des onglets ou filtres déjà actifs (« Tout » pour le menu, « En attente », « Toutes »…) et le bouton « Rafraîchir le tableau de bord », qui recharge les données sans changer l'écran.
+
+Les 2 erreurs console du compte 02 :
+- **Image cassée dans une conversation.** Un message du 19/11 contenait une adresse locale `blob:https://primeo-web.onrender.com/…`, lisible uniquement sur l'appareil qui l'a envoyée. La cause était déjà corrigée : l'image est désormais envoyée sur le serveur avant le message. **Corrigé (a321f08) et vérifié en production** : l'écran de conversation n'affiche plus que les adresses publiques (https) et indique « Image non disponible » pour les anciennes adresses locales. Le message est conservé en base, rien n'a été supprimé.
+- **Blocage CORS ponctuel sur `GET /api/subscriptions/me`** pendant la navigation vers « Voir le calendrier ». Il n'a pas pu être reproduit :
+  - 3 essais Playwright avec le même compte et le même bouton : 200, aucune erreur ;
+  - appels directs : l'en-tête `Access-Control-Allow-Origin: https://app.primeo.ci` est bien présent, y compris en réponse à la requête de pré-vérification du navigateur ;
+  - journaux Render : aucune réponse 5xx ou 429 sur la période.
+
+  Cause probable : la requête a été interrompue par le changement d'écran. À surveiller, aucune correction nécessaire.
 
 ### B.4 Dashboard admin
 - 63 pages × 5 résolutions (1920×1080, 1440×900, 1366×768, tablette, mobile) : **aucune erreur JS, aucune API en erreur, aucun débordement**.
@@ -203,3 +221,4 @@ Actions prioritaires :
 - `e31d020` — Blog : commentaires approuvés affichés, slug normalisé ; guide admin sans 404 CMS
 - `d71bba4` — Site légal : `h1` sur la page 404
 - `c696a94` — Auth : transmission de l'IP à Supabase, 429 explicite, pas de déconnexion de l'app sur 429
+- `a321f08` — Messagerie : « Image non disponible » au lieu d'une image cassée pour une adresse non publique
