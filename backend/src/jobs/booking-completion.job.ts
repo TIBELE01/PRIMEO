@@ -23,6 +23,7 @@ export async function sendReviewInvitations(now: Date = new Date()): Promise<num
   const since = new Date(today.getTime() - INVITE_WINDOW_DAYS * 86_400_000);
   const candidates = await prisma.booking.findMany({
     where: { status: 'completed', endDate: { lt: today, gte: since }, review: null },
+    orderBy: { endDate: 'desc' },
     select: {
       id: true, clientId: true, endDate: true, propertyId: true,
       property: { select: { title: true, propertyType: true } },
@@ -30,7 +31,11 @@ export async function sendReviewInvitations(now: Date = new Date()): Promise<num
   });
   const appBase = (env.FRONTEND_URL ?? 'https://app.primeo.ci').replace(/\/+$/, '');
   let sent = 0;
+  // Une seule invitation par client et par passage (séjour le plus récent d'abord) :
+  // les suivantes partent les nuits suivantes, toujours dans la fenêtre de rattrapage.
+  const invited = new Set<string>();
   for (const b of candidates) {
+    if (invited.has(b.clientId)) continue;
     const already = await prisma.notification.findFirst({
       where: { userId: b.clientId, type: 'review_request', data: { path: ['bookingId'], equals: b.id } },
       select: { id: true },
@@ -50,6 +55,7 @@ export async function sendReviewInvitations(now: Date = new Date()): Promise<num
           screen: 'WriteReview',
         },
       });
+      invited.add(b.clientId);
       sent++;
     } catch (err) {
       logger.warn(`Invitation à laisser un avis non envoyée (booking=${b.id})`, err);

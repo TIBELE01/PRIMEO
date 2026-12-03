@@ -124,6 +124,8 @@ const linking = {
     // Invitation à laisser un avis (email du lendemain du départ) :
     // /bookings/<id>/review → formulaire d'avis de la réservation (client connecté).
     const reviewLink = pathPart.replace(/^\//, '').match(/^bookings\/([A-Za-z0-9_-]+)\/review\/?$/);
+    // Visiteur non connecté : le lien est gardé et rouvert juste après la connexion.
+    if (reviewLink && !useAuthStore.getState().user) pendingReviewBookingId = reviewLink[1];
     if (reviewLink && useAuthStore.getState().user?.role === 'client') {
       return {
         routes: [{
@@ -273,6 +275,19 @@ class ErrorBoundary extends Component<{ children: ReactNode }, EBState> {
   }
 }
 
+/** Formulaire d'avis demandé par un lien d'email avant la connexion (rouvert après) */
+let pendingReviewBookingId: string | null = null;
+
+function openPendingReview(): void {
+  const bookingId = pendingReviewBookingId;
+  if (!bookingId || useAuthStore.getState().user?.role !== 'client' || !navigationRef.isReady()) return;
+  pendingReviewBookingId = null;
+  (navigationRef as any).navigate('MainTabs', {
+    screen: 'Réservations',
+    params: { screen: 'WriteReview', params: { bookingId, propertyId: '' } },
+  });
+}
+
 // ── Inner app ─────────────────────────────────────────────────────────────────
 
 function InnerApp() {
@@ -383,7 +398,7 @@ function InnerApp() {
   }
 
   return (
-    <NavigationContainer ref={navigationRef} key={isAuthenticated ? 'main' : 'auth'} linking={linking}>
+    <NavigationContainer ref={navigationRef} key={isAuthenticated ? 'main' : 'auth'} linking={linking} onReady={openPendingReview}>
       <StatusBar style={(theme.colors.statusBar as string) === 'light-content' ? 'light' : 'dark'} />
       <RootNavigator />
       {/* Hôte global des modales d'alerte stylées (remplace les dialogues système) */}

@@ -8,6 +8,8 @@ import { cloudinaryPaths } from '../../config/cloudinary-paths';
 import { CreateReviewInput, UpdateReviewInput } from './dto/review.dto';
 
 const EDIT_WINDOW_DAYS = 7;
+/** Délai pour laisser un avis après le départ (annoncé dans l'email d'invitation) */
+export const REVIEW_WINDOW_DAYS = 30;
 
 async function recalculatePropertyRating(propertyId: string): Promise<void> {
   const agg = await prisma.review.aggregate({
@@ -33,6 +35,9 @@ export const reviewsService = {
     if (!booking) throw new HttpError(404, 'Réservation introuvable');
     if (booking.clientId !== authorId) throw new HttpError(403, 'Vous n\'êtes pas l\'auteur de cette réservation');
     if (booking.status !== 'completed') throw new HttpError(400, 'Vous ne pouvez noter qu\'une réservation terminée');
+    if (Date.now() - new Date(booking.endDate).getTime() > (REVIEW_WINDOW_DAYS + 1) * 86_400_000) {
+      throw new HttpError(400, `Le délai pour laisser un avis (${REVIEW_WINDOW_DAYS} jours après le départ) est dépassé`);
+    }
 
     const existing = await prisma.review.findUnique({ where: { bookingId: input.bookingId } });
     if (existing) throw new HttpError(409, 'Vous avez déjà soumis un avis pour cette réservation');

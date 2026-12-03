@@ -106,7 +106,7 @@ export function WriteReviewScreen({ navigation, route }: Props) {
 
       Alert.alert(
         'Avis soumis ✓',
-        'Merci pour votre retour ! Votre avis est en attente de modération et sera publié sous peu.',
+        'Merci pour votre retour ! Votre avis est publié sur la fiche de l’annonce.',
         [{ text: 'OK', onPress: () => navigation.goBack() }],
       );
     } catch (err: any) {
@@ -201,11 +201,11 @@ export function WriteReviewScreen({ navigation, route }: Props) {
           )}
         </View>
 
-        {/* Moderation notice */}
+        {/* Publication immédiate (modération a posteriori par l'équipe) */}
         <View style={styles.notice}>
           <Text style={styles.noticeIcon}>🔍</Text>
           <Text style={styles.noticeText}>
-            Votre avis sera examiné par notre équipe avant publication. Vous serez notifié une fois publié.
+            Votre avis sera publié sur la fiche de l’annonce dès son envoi. Vous pouvez le modifier ou le supprimer pendant 7 jours.
           </Text>
         </View>
 

@@ -82,4 +82,12 @@ describe('sendReviewInvitations — email d’invitation à laisser un avis', ()
     await sendReviewInvitations(new Date('2026-07-10T03:30:00Z'));
     expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ kind: 'restaurant' }) }));
   });
+
+  it('une seule invitation par client et par passage (séjour le plus récent)', async () => {
+    mockPrisma.booking.findMany.mockResolvedValue([b('b1'), b('b2'), { ...b('b3'), clientId: 'c2' }]);
+    mockPrisma.notification.findFirst.mockResolvedValue(null);
+    expect(await sendReviewInvitations(new Date('2026-07-10T03:30:00Z'))).toBe(2);
+    expect(mockNotify.mock.calls.map((c: any[]) => c[0].data.bookingId)).toEqual(['b1', 'b3']);
+    expect(mockPrisma.booking.findMany.mock.calls[0][0].orderBy).toEqual({ endDate: 'desc' });
+  });
 });
