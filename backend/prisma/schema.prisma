@@ -1913,6 +1913,25 @@ model BlogPost {
   @@map("blog_posts")
 }
 
+// Articles et communiqués de presse (page « Espace presse » de la vitrine), gérés depuis l'admin
+model PressArticle {
+  id            String    @id @default(cuid())
+  title         String
+  slug          String    @unique
+  category      String?
+  excerpt       String?   @db.Text
+  contentHtml   String    @db.Text
+  coverImageUrl String?
+  coverPublicId String?
+  publishedAt   DateTime?
+  status        String    @default("draft") // "draft" | "published"
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, publishedAt])
+  @@map("press_articles")
+}
+
 model BlogCategory {
   id        String   @id @default(cuid())
   name      String

@@ -34,3 +34,15 @@
 .ep-pr__details>summary:focus-visible{outline:3px solid rgba(var(--color-primary-rgb),.35);outline-offset:-3px;border-radius:24px}
 @media (max-width:640px){.ep-pr__head{padding:1.2rem 1.1rem 1.1rem}}
 .ep-releases{border:0;background:transparent;box-shadow:none;border-radius:0;padding:0;overflow:visible}
+
+/* Communiqués chargés depuis l'administration */
+.ep-releases{gap:1.5rem}
+.ep-releases>.ep-pr{width:100%}
+.ep-pr__cover{display:block;width:100%;aspect-ratio:21/9;object-fit:cover;background:var(--color-bg-alt)}
+.ep-pr__body h2,.ep-pr__body h3{font-size:1.02rem;font-weight:800;color:var(--color-primary);text-transform:uppercase;letter-spacing:.06em;margin:1.6rem 0 .6rem}
+.ep-pr__body>:first-child{margin-top:0}
+.ep-pr__body ol{padding-left:1.4rem;margin:.4rem 0 .8rem;line-height:1.8}
+.ep-pr__body blockquote{border-left:4px solid var(--color-primary);padding:.4rem 0 .4rem 1rem;margin:1rem 0;color:var(--color-text-muted);font-style:italic}
+.ep-pr__body img{max-width:100%;height:auto;border-radius:12px;margin:.8rem 0}
+.ep-pr__body a{color:var(--color-primary);text-decoration:underline}
+.ep-releases__empty{text-align:center;color:var(--color-text-muted);padding:2rem 1rem}

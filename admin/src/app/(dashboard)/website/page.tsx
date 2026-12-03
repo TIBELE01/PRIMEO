@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {
   Globe, Type, Megaphone, Package, HelpCircle, Star, LayoutList,
   Briefcase, Info, MessageSquare, Rss, LifeBuoy, Handshake, Users,
-  CheckCircle2, AlertCircle, Loader2, RefreshCw, CloudUpload, ExternalLink, FileText,
+  Newspaper, CheckCircle2, AlertCircle, Loader2, RefreshCw, CloudUpload, ExternalLink, FileText,
 } from 'lucide-react';
 import { websiteService, websiteContentService, analyticsService } from '@/services/api';
 import { syncWebsiteDefaults, SyncResult } from '@/services/websiteSync';
@@ -82,6 +82,11 @@ const SECTIONS = [
     href: '/website/blog', icon: Rss, label: 'Blog',
     desc: "Articles, catégories, newsletter et commentaires.",
     check: () => websiteService.listBlogPosts(1, 1).then(() => true).catch(() => false),
+  },
+  {
+    href: '/website/press', icon: Newspaper, label: 'Articles presse',
+    desc: "Communiqués de l'Espace presse — rédaction, publication, couverture.",
+    check: () => websiteService.listPressArticles().then((a) => Array.isArray(a) && a.length > 0),
   },
   {
     href: '/website/partnerships', icon: Handshake, label: 'Partenariats',

@@ -371,6 +371,18 @@ export const websiteService = {
     return api.uploadFile(`/website/admin/blog/posts/${id}/cover`, fd);
   },
 
+  // Espace presse — communiqués
+  listPressArticles: () => api.get<any[]>('/website/admin/press/articles'),
+  createPressArticle: (d: object) => api.post('/website/admin/press/articles', d),
+  updatePressArticle: (id: string, d: object) => api.put(`/website/admin/press/articles/${id}`, d),
+  togglePressArticle: (id: string) => api.patch(`/website/admin/press/articles/${id}/toggle`, {}),
+  deletePressArticle: (id: string) => api.delete(`/website/admin/press/articles/${id}`),
+  uploadPressCover: (id: string, file: File) => {
+    const fd = new FormData(); fd.append('file', file);
+    return api.uploadFile(`/website/admin/press/articles/${id}/cover`, fd);
+  },
+  removePressCover: (id: string) => api.delete(`/website/admin/press/articles/${id}/cover`),
+
   // Blog — Categories
   listBlogCategories: () => api.get<any[]>('/website/admin/blog/categories'),
   createBlogCategory: (d: { name: string; slug: string }) =>

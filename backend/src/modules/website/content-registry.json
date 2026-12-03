@@ -3103,22 +3103,6 @@
   "default": "Actualités"
  },
  {
-  "key": "espace-presse.ep-hero.div1",
-  "page": "espace-presse",
-  "section": "ep-hero",
-  "tag": "div",
-  "type": "text",
-  "default": "1"
- },
- {
-  "key": "espace-presse.ep-hero.div2",
-  "page": "espace-presse",
-  "section": "ep-hero",
-  "tag": "div",
-  "type": "text",
-  "default": "Communiqué publié"
- },
- {
   "key": "espace-presse.ep-hero.div3",
   "page": "espace-presse",
   "section": "ep-hero",

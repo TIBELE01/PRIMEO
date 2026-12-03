@@ -91,6 +91,7 @@ export const cloudinaryPaths = {
   websiteBanners: () => root('Website/banners'),
   websiteContent: () => root('Website/content'),
   blogCover: (postId: string) => root(`Website/blog/${postId}`),
+  pressCover: (articleId: string) => root(`Website/press/${articleId}`),
   blogImages: (postId: string) => root(`Website/blog/${postId}/images`),
   blogVideos: () => root('Website/blog/videos'),
   careersCv: () => root('Website/careers/cv'),

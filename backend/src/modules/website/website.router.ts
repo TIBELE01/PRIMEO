@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { authenticate } from '../../common/middleware/jwt-auth.middleware';
 import { authorize } from '../../common/middleware/roles.middleware';
 import * as c from './website.controller';
+import { pressService } from './press.service';
 
 const spontaneousLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1h
@@ -66,7 +67,45 @@ websiteRouter.get('/content', c.getPublicContent);
 websiteRouter.get('/partnership-dossier', c.getPartnershipDossier);
 
 // ── Admin (super_admin + moderateur) ──────────────────────────────────────────
+// ── Espace presse : communiqués publiés (du plus récent au plus ancien) ─────────
+websiteRouter.get('/press/articles', async (req, res, next) => {
+  try { res.json({ articles: await pressService.listPublished(Number(req.query['limit']) || 20) }); } catch (e) { next(e); }
+});
+websiteRouter.get('/press/articles/:slug', async (req, res, next) => {
+  try { res.json(await pressService.getPublished(req.params['slug']!)); } catch (e) { next(e); }
+});
+
 websiteRouter.use('/admin', authenticate, authorize('admin'));
+
+// ── Espace presse (admin) ────────────────────────────────────────────────────────
+websiteRouter.get('/admin/press/articles', async (_req, res, next) => {
+  try { res.json(await pressService.adminList()); } catch (e) { next(e); }
+});
+websiteRouter.get('/admin/press/articles/:id', async (req, res, next) => {
+  try { res.json(await pressService.adminGet(req.params['id']!)); } catch (e) { next(e); }
+});
+websiteRouter.post('/admin/press/articles', async (req, res, next) => {
+  try { res.status(201).json(await pressService.adminCreate(req.body ?? {})); } catch (e) { next(e); }
+});
+websiteRouter.put('/admin/press/articles/:id', async (req, res, next) => {
+  try { res.json(await pressService.adminUpdate(req.params['id']!, req.body ?? {})); } catch (e) { next(e); }
+});
+websiteRouter.patch('/admin/press/articles/:id/toggle', async (req, res, next) => {
+  try { res.json(await pressService.adminToggle(req.params['id']!)); } catch (e) { next(e); }
+});
+websiteRouter.delete('/admin/press/articles/:id', async (req, res, next) => {
+  try { res.json(await pressService.adminDelete(req.params['id']!)); } catch (e) { next(e); }
+});
+websiteRouter.post('/admin/press/articles/:id/cover', upload.single('file'), async (req, res, next) => {
+  try {
+    if (!req.file) { res.status(400).json({ message: 'Fichier manquant' }); return; }
+    if (!/^image\//.test(req.file.mimetype)) { res.status(400).json({ message: 'Format d’image non pris en charge' }); return; }
+    res.json(await pressService.adminUploadCover(req.params['id']!, req.file.buffer, req.file.originalname));
+  } catch (e) { next(e); }
+});
+websiteRouter.delete('/admin/press/articles/:id/cover', async (req, res, next) => {
+  try { res.json(await pressService.adminRemoveCover(req.params['id']!)); } catch (e) { next(e); }
+});
 
 // Blocs de contenu statique : liste, modification, rétablissement, image
 websiteRouter.get('/admin/content/pages',    c.adminContentPages);
