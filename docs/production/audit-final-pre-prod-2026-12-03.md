@@ -45,7 +45,13 @@ Performance : médiane < 420 ms sur les routes critiques. Essai de charge (50 ut
 
 ### B.2 Application — client
 Les parcours testés par l'API (scripts) et par le navigateur (Playwright) sont détaillés en C.1 à C.3.
-Parcours Playwright de l'application connectée (compte client) : résultats ajoutés dès la fin de l'exécution.
+**Parcours Playwright de l'application connectée** (compte client, mobile 412×915) :
+- Écrans parcourus : les 6 onglets (Accueil, Rechercher, Mes réservations, Messages, Mes favoris, Mon profil), les Notifications et les catégories Résidences, Hôtels et Immobilier.
+- Chaque élément cliquable a été actionné : **0 erreur JavaScript, 0 erreur console, 0 API en erreur (≥ 400), 0 écran d'erreur.**
+- Le script a signalé 10 éléments « sans effet ». Chacun a été vérifié : ce sont tous des faux positifs.
+  - Un onglet ou un filtre déjà actif : Accueil, Rechercher, À venir, Mes réservations, Messages, Tous, Mon profil, Type : Tous.
+  - Un lien qui s'ouvre dans un nouvel onglet : « Devenir professionnel » ouvre bien primeo.ci/professionnels.
+  - « Ajouter un voyageur » : contrôlé à la main, le compteur passe de 1 à 2 puis à 3 voyageurs. La recherche transmet bien `minCapacity=3` à l'API, avec la ville saisie.
 
 ### B.3 Application — pros (01, 02, 03, 07 et pro neuf)
 Tous les parcours métier testés par l'API sont OK : propriétés, calendrier, iCal, réservations reçues, acceptation, refus, messagerie, avis, portefeuille, statistiques, menus et commandes du restaurant.
