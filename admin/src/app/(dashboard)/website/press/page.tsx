@@ -29,7 +29,18 @@ const toInput = (d: string | null) => {
   const x = new Date(d);
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 };
-const isScheduled = (a: Article) => a.status === 'published' && !!a.publishedAt && new Date(a.publishedAt) > new Date();
+/**
+ * Valeur du champ date → date de publication.
+ * Date inchangée : on garde l'heure d'origine. Aujourd'hui : maintenant (visible tout de suite).
+ * Autre jour : midi heure locale (pas de décalage de jour selon le fuseau) ; un jour futur programme l'article.
+ */
+const toIso = (day: string, previous: string | null): string | null => {
+  if (!day) return null;
+  if (previous && toInput(previous) === day) return previous;
+  if (day === toInput(new Date().toISOString())) return new Date().toISOString();
+  return new Date(`${day}T12:00:00`).toISOString();
+};
+const isScheduled =(a: Article) => a.status === 'published' && !!a.publishedAt && new Date(a.publishedAt) > new Date();
 
 export default function PressArticlesPage() {
   const qc = useQueryClient();
@@ -49,8 +60,7 @@ export default function PressArticlesPage() {
     mutationFn: async () => {
       const body = {
         ...form,
-        // Date choisie à midi (heure locale) : évite un décalage de jour selon le fuseau
-        publishedAt: form.publishedAt ? new Date(`${form.publishedAt}T12:00:00`).toISOString() : null,
+        publishedAt: toIso(form.publishedAt, editing?.publishedAt ?? null),
       };
       const saved: any = editing ? await websiteService.updatePressArticle(editing.id, body) : await websiteService.createPressArticle(body);
       if (saved?.id && (coverFile || removeCover)) {
