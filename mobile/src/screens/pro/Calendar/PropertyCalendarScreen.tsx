@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { availabilitiesApi, icalFeedUrl } from '../../../services/api/endpoints/availabilities';
+import { propertiesApi } from '../../../services/api/endpoints/properties';
 import { HEADER_FG, HEADER_BUTTON_BG, HEADER_SHAPE } from '../../../theme/header';
 import { HeaderBackdrop } from '../../../components/layout/HeaderBackdrop';
 
@@ -19,8 +20,24 @@ interface DayData {
   bookingId?: string;
 }
 
+interface ListingOption { id: string; title: string }
+
+// Date « AAAA-MM-JJ » → date suivante, calcul en UTC (indépendant du fuseau du téléphone)
+const nextDay = (ds: string) => {
+  const d = new Date(`${ds}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
+
 export default function PropertyCalendarScreen({ route, navigation }: any) {
-  const { propertyId } = route.params ?? {};
+  // Ouvert depuis une annonce : propertyId fourni. Ouvert depuis le raccourci « Calendrier »
+  // du tableau de bord : aucun bien précisé → on charge les annonces du pro et on
+  // sélectionne la première (auparavant : chargement infini, aucune requête envoyée).
+  const routePropertyId: string | undefined = route.params?.propertyId;
+  const [listings, setListings] = useState<ListingOption[] | null>(routePropertyId ? [] : null);
+  const [pickedId, setPickedId] = useState<string | undefined>(routePropertyId);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const propertyId = routePropertyId ?? pickedId;
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month');
   const [viewDate, setViewDate] = useState(() => {
     const d = new Date();
@@ -40,9 +57,35 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
     `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
   const todayStr = toStr(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
 
+  // Liste des annonces (seulement si aucun bien n'a été transmis à l'écran)
+  useEffect(() => {
+    if (routePropertyId) return;
+    let alive = true;
+    propertiesApi.getMyListings({ limit: 100 })
+      .then((res) => {
+        const d = res.data?.data ?? res.data;
+        const arr: any[] = Array.isArray(d) ? d : (d?.items ?? d?.properties ?? d?.data ?? []);
+        const opts = arr
+          .filter((p) => p?.id && p?.propertyType !== 'restaurant')
+          .map((p) => ({ id: String(p.id), title: String(p.title ?? p.name ?? 'Annonce') }));
+        if (!alive) return;
+        setListings(opts);
+        setPickedId((cur) => cur ?? opts[0]?.id);
+        if (opts.length === 0) setIsLoading(false);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setListings([]);
+        setLoadError('Impossible de charger vos annonces. Vérifiez votre connexion puis réessayez.');
+        setIsLoading(false);
+      });
+    return () => { alive = false; };
+  }, [routePropertyId]);
+
   const loadCalendar = useCallback(async () => {
     if (!propertyId) return;
     setIsLoading(true);
+    setLoadError(null);
     try {
       const res = await availabilitiesApi.getCalendar(propertyId, viewDate.getFullYear(), viewDate.getMonth() + 1);
       const raw = res.data?.data ?? res.data ?? {};
@@ -50,7 +93,8 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
       const days: Record<string, DayData> = raw.days ?? {};
       setCalData(days);
     } catch {
-      // silently fail — show empty calendar
+      setCalData({});
+      setLoadError('Impossible de charger le calendrier. Réessayez.');
     } finally {
       setIsLoading(false);
     }
@@ -74,12 +118,7 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
       const [start, end] = dateStr >= rangeStart ? [rangeStart, dateStr] : [dateStr, rangeStart];
       // fill all dates in range
       const dates: string[] = [];
-      const cur = new Date(start);
-      const endD = new Date(end);
-      while (cur <= endD) {
-        dates.push(cur.toISOString().split('T')[0]);
-        cur.setDate(cur.getDate() + 1);
-      }
+      for (let cur = start; cur <= end && dates.length < 400; cur = nextDay(cur)) dates.push(cur);
       setSelectedDates(dates);
       setRangeStart(null);
     }
@@ -91,7 +130,7 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
   };
 
   const handleBlock = async () => {
-    if (selectedDates.length === 0) return;
+    if (!propertyId || selectedDates.length === 0) return;
     const start = selectedDates[0];
     const end = selectedDates[selectedDates.length - 1];
     setIsBlocking(true);
@@ -104,14 +143,14 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
       setShowBlockModal(false);
       setBlockReason('');
     } catch (e: any) {
-      Alert.alert('Erreur', e?.response?.data?.message ?? 'Impossible de bloquer ces dates.');
+      Alert.alert('Erreur', e?.response?.data?.error ?? e?.response?.data?.message ?? 'Impossible de bloquer ces dates.');
     } finally {
       setIsBlocking(false);
     }
   };
 
   const handleSetPrice = async () => {
-    if (selectedDates.length === 0 || !seasonalPrice) return;
+    if (!propertyId || selectedDates.length === 0 || !seasonalPrice) return;
     const start = selectedDates[0];
     const end = selectedDates[selectedDates.length - 1];
     const price = Number(seasonalPrice);
@@ -126,14 +165,14 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
       setShowPriceModal(false);
       setSeasonalPrice('');
     } catch (e: any) {
-      Alert.alert('Erreur', e?.response?.data?.message ?? 'Impossible de mettre à jour le tarif.');
+      Alert.alert('Erreur', e?.response?.data?.error ?? e?.response?.data?.message ?? 'Impossible de mettre à jour le tarif.');
     } finally {
       setIsBlocking(false);
     }
   };
 
   const handleUnblock = async () => {
-    if (selectedDates.length === 0) return;
+    if (!propertyId || selectedDates.length === 0) return;
     const start = selectedDates[0];
     const end = selectedDates[selectedDates.length - 1];
     setIsBlocking(true);
@@ -144,7 +183,7 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
       setCalData(updated);
       clearSelection();
     } catch (e: any) {
-      Alert.alert('Erreur', e?.response?.data?.message ?? 'Impossible de débloquer ces dates.');
+      Alert.alert('Erreur', e?.response?.data?.error ?? e?.response?.data?.message ?? 'Impossible de débloquer ces dates.');
     } finally {
       setIsBlocking(false);
     }
@@ -153,6 +192,7 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
   // Export iCal : on partage le lien d'abonnement (Google Agenda, Outlook, Airbnb…),
   // toujours à jour, plutôt qu'un instantané du fichier. Sur le web : téléchargement du .ics.
   const handleExportIcal = async () => {
+    if (!propertyId) return;
     const url = icalFeedUrl(propertyId);
     try {
       if (Platform.OS === 'web') {
@@ -227,7 +267,7 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
     return (
       <ScrollView>
         {days.map((d, i) => {
-          const ds = d.toISOString().split('T')[0];
+          const ds = toStr(d.getFullYear(), d.getMonth(), d.getDate());
           const info = getDayInfo(ds);
           const isSelected = selectedDates.includes(ds);
           const isRangeStart = rangeStart === ds;
@@ -272,7 +312,7 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
       {/* iCal actions */}
       <View style={styles.header}>
         <HeaderBackdrop />
-        <View style={styles.headerActions}>
+        <View style={[styles.headerActions, !propertyId && { opacity: 0.4 }]} pointerEvents={propertyId ? 'auto' : 'none'}>
           <TouchableOpacity onPress={() => navigation.navigate('IcalFeeds', { propertyId })} style={styles.icalBtn}>
             <Text style={styles.icalBtnText}>Import iCal</Text>
           </TouchableOpacity>
@@ -281,6 +321,23 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Choix de l'annonce (ouverture depuis le tableau de bord) */}
+      {!routePropertyId && listings && listings.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pickerScroll} contentContainerStyle={styles.pickerRow}>
+          {listings.map((l) => (
+            <TouchableOpacity
+              key={l.id}
+              style={[styles.pickerChip, l.id === propertyId && styles.pickerChipActive]}
+              onPress={() => { if (l.id !== propertyId) { clearSelection(); setCalData({}); setPickedId(l.id); } }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: l.id === propertyId }}
+            >
+              <Text style={[styles.pickerChipText, l.id === propertyId && styles.pickerChipTextActive]} numberOfLines={1}>{l.title}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
 
       {/* View mode toggle */}
       <View style={styles.viewToggleRow}>
@@ -317,10 +374,24 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
       )}
 
       {/* Calendar */}
-      {isLoading
-        ? <View style={styles.centered}><ActivityIndicator size="large" color="#1056E0" /></View>
-        : <View style={styles.calBody}>{viewMode === 'month' ? renderMonthView() : renderWeekView()}</View>
-      }
+      {!propertyId && listings !== null && !isLoading ? (
+        <View style={styles.centered}>
+          <Text style={styles.emptyText}>
+            {loadError ?? 'Aucune annonce pour le moment. Publiez une annonce pour gérer son calendrier.'}
+          </Text>
+        </View>
+      ) : isLoading ? (
+        <View style={styles.centered}><ActivityIndicator size="large" color="#1056E0" /></View>
+      ) : (
+        <View style={styles.calBody}>
+          {loadError ? (
+            <TouchableOpacity onPress={loadCalendar} style={styles.errorBanner} accessibilityRole="button">
+              <Text style={styles.errorBannerText}>{loadError} Appuyez pour réessayer.</Text>
+            </TouchableOpacity>
+          ) : null}
+          {viewMode === 'month' ? renderMonthView() : renderWeekView()}
+        </View>
+      )}
 
       {/* Selection actions */}
       {selectedDates.length > 0 && (
@@ -389,6 +460,15 @@ export default function PropertyCalendarScreen({ route, navigation }: any) {
 const CELL_SIZE = `${Math.floor(100/7)}%`;
 
 const styles = StyleSheet.create({
+  pickerScroll: { flexGrow: 0, marginTop: 10 },
+  pickerRow: { paddingHorizontal: 16, gap: 8 },
+  pickerChip: { maxWidth: 220, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, borderWidth: 1, borderColor: '#D1D5DB', backgroundColor: '#fff' },
+  pickerChipActive: { backgroundColor: '#1056E0', borderColor: '#1056E0' },
+  pickerChipText: { fontSize: 13, color: '#374151', fontWeight: '500' },
+  pickerChipTextActive: { color: '#fff', fontWeight: '700' },
+  emptyText: { fontSize: 14, color: '#6B7280', textAlign: 'center', paddingHorizontal: 24, lineHeight: 20 },
+  errorBanner: { marginHorizontal: 16, marginBottom: 8, padding: 10, borderRadius: 8, backgroundColor: '#FEF2F2' },
+  errorBannerText: { color: '#B91C1C', fontSize: 13 },
   safe: { flex: 1, backgroundColor: '#F9FAFB' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: { ...HEADER_SHAPE, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', padding: 10, },
