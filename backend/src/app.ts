@@ -153,6 +153,11 @@ export function createApp(): Application {
   app.use('/api/wallet', walletsRouter);
   app.use('/api/config', sectorsConfigRouter); // secteurs activés (cartes de l'accueil)
 
+  // Route d'API inconnue : réponse JSON en français (au lieu de la page HTML « Cannot GET » d'Express)
+  app.use('/api', (_req: express.Request, res: express.Response) => {
+    res.status(404).json({ error: 'Ressource introuvable' });
+  });
+
   // Validation Zod levée directement dans un contrôleur (`Schema.parse(req.body)`) :
   // c'est une erreur du client (400), pas une panne serveur — convertie AVANT Sentry
   // pour ne pas remonter de fausses erreurs 500.
