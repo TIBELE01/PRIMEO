@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { subscriptionsApi } from '../../../services/api/endpoints/subscriptions';
 import { PageHeader } from '../../../components/layout/PageHeader';
+import { beginCheckout } from '../../../utils/checkoutWindow';
 
 interface SlotsInfo {
   baseLimit: number;
@@ -92,19 +93,22 @@ export default function ExtraSlotsScreen() {
         {
           text: 'Payer',
           onPress: async () => {
+            const checkout = beginCheckout();
             setBusy(true);
             try {
               const res = await subscriptionsApi.purchaseSlots(qty);
               const data = res.data?.data ?? res.data;
               if (data?.checkoutUrl) {
-                openCheckout(data.checkoutUrl);
+                checkout.open(data.checkoutUrl);
                 startPolling(data.transactionId);
                 Alert.alert('Paiement en cours', 'Finalisez le paiement Genius Pay. Vos publications seront activées automatiquement dès validation.');
               } else {
+                checkout.cancel();
                 await load(true);
                 Alert.alert('Succès', 'Publications activées.');
               }
             } catch (e: any) {
+              checkout.cancel();
               Alert.alert('Erreur', e?.response?.data?.error ?? 'Achat impossible. Réessayez.');
             } finally {
               setBusy(false);

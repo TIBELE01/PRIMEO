@@ -29,6 +29,7 @@ import { reviewsRouter } from './modules/reviews/reviews.router';
 import { messagesRouter } from './modules/messaging/messaging.router';
 import { notificationsRouter } from './modules/notifications/notifications.router';
 import { subscriptionsRouter } from './modules/subscriptions/subscriptions.router';
+import { renewalLinkRouter } from './modules/subscriptions/renewal-link.router';
 import { professionalRouter } from './modules/professional/professional.router';
 import { adminRouter } from './modules/admin/admin.router';
 import { adminAuthRouter } from './modules/admin/admin-auth.router';
@@ -124,6 +125,8 @@ export function createApp(): Application {
   app.use('/api/reviews', reviewsRouter);
   app.use('/api/messages', messagesRouter);
   app.use('/api/notifications', notificationsRouter);
+  // Lien public des emails de renouvellement (jeton signé, sans session)
+  app.use('/api/subscription-renewal', renewalLinkRouter);
   app.use('/api/subscriptions', subscriptionsRouter);
   app.use('/api/professional', professionalRouter);
   app.use('/api/admin/auth', adminAuthRouter); // public admin auth — must precede protected admin router

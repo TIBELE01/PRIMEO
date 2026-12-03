@@ -20,6 +20,7 @@ import { subscriptionsApi } from '../../../services/api/endpoints/subscriptions'
 import { usersApi } from '../../../services/api/endpoints/users';
 import { paymentsApi } from '../../../services/api/endpoints/payments';
 import { useProTheme } from '../../../hooks/useProTheme';
+import { beginCheckout } from '../../../utils/checkoutWindow';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -646,15 +647,17 @@ export default function SubscriptionsScreen() {
           text: isUpgrade ? 'Payer maintenant' : 'Confirmer',
           style: isUpgrade ? 'default' : 'destructive',
           onPress: async () => {
+            const checkout = isUpgrade ? beginCheckout() : null;
             setUpgradingPlan(planKey);
             try {
               const res = await subscriptionsApi.upgrade(toBackendPlan(planKey), isUpgrade ? promo?.code : undefined);
               const data = res.data?.data ?? res.data;
+              if (!(data?.requiresPayment && data?.checkoutUrl)) checkout?.cancel();
 
               if (data?.activated) {
                 Alert.alert('Formule activée', data?.message ?? 'Votre nouvelle formule est active.');
               } else if (data?.requiresPayment && data?.checkoutUrl) {
-                openCheckout(data.checkoutUrl);
+                if (checkout) checkout.open(data.checkoutUrl); else openCheckout(data.checkoutUrl);
                 Alert.alert(
                   'Paiement en cours',
                   'Finalisez le paiement dans Genius Pay. Votre formule sera mise à jour automatiquement dès validation.',
@@ -673,6 +676,7 @@ export default function SubscriptionsScreen() {
               }
               fetchAll(true);
             } catch (e: any) {
+              checkout?.cancel();
               const msg =
                 e?.response?.data?.error ??
                 e?.response?.data?.message ??

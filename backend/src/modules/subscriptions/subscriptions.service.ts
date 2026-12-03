@@ -415,7 +415,7 @@ export const subscriptionsService = {
       customerEmail:  user.email,
       customerPhone:  user.phone ?? undefined,
       customerName:   `${user.firstName} ${user.lastName}`.trim(),
-      returnUrl:      `${env.FRONTEND_URL ?? env.BACKEND_URL}/subscriptions?txId=${tx.id}`,
+      returnUrl:      `${env.FRONTEND_URL ?? 'https://app.primeo.ci'}/MainTabs/TabSettings/Subscriptions?txId=${tx.id}`,
       metadata:       { subscription_id: sub.id, purpose: 'subscription_upgrade', plan: input.plan },
     });
 
@@ -629,7 +629,7 @@ export const subscriptionsService = {
       customerEmail: user.email,
       customerPhone: user.phone ?? undefined,
       customerName: `${user.firstName} ${user.lastName}`.trim(),
-      returnUrl: `${env.FRONTEND_URL ?? env.BACKEND_URL}/subscriptions?slotsTx=${tx.id}`,
+      returnUrl: `${env.FRONTEND_URL ?? 'https://app.primeo.ci'}/MainTabs/TabSettings/ExtraSlots?slotsTx=${tx.id}`,
     });
 
     await prisma.transaction.update({
@@ -663,6 +663,16 @@ export const subscriptionsService = {
       data: { extraPublicationSlots: { increment: quantity } },
     });
     logger.info(`Slots activés : +${quantity} (sub=${tx.subscriptionId}, tx=${transactionId})`);
+    void notificationsService.notify({
+      type: 'payment_success',
+      recipientId: tx.userId,
+      data: {
+        totalAmount: tx.amount,
+        purchaseLabel: `${quantity} publication${quantity > 1 ? 's' : ''} supplémentaire${quantity > 1 ? 's' : ''}`,
+        purchaseDetail: `Vous pouvez dès maintenant publier ${quantity} annonce${quantity > 1 ? 's' : ''} de plus.`,
+        bookingId: tx.id,
+      },
+    }).catch((err) => logger.warn(`activatePurchasedSlots : notification échouée (tx=${transactionId})`, err));
   },
 
   // Statut d'une transaction d'achat de slots — pour polling côté mobile.

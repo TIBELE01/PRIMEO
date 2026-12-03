@@ -4,10 +4,10 @@ import { prisma } from '../database/prisma.service';
 import { logger } from '../common/utils/logger';
 import { geniusPayService } from '../modules/payments/services/genius-pay.service';
 import { sendEmail } from '../common/utils/mailer';
-import { env } from '../config/env.config';
 import { getPlanDetails, getGraceDays } from '../common/constants/subscription-plans';
 import { notificationsService } from '../modules/notifications/notifications.service';
 import { updatePlanBenefits } from '../modules/subscriptions/subscriptions.service';
+import { renewalLinkUrl, appSubscriptionsUrl } from '../modules/subscriptions/renewal-link';
 
 const GRACE_PERIOD_DAYS = 7;
 
@@ -17,12 +17,38 @@ function addOneMonth(date: Date): Date {
   return d;
 }
 
+type RenewalSub = { id: string; userId: string; user: { email: string; firstName: string; lastName: string; phone?: string | null } };
+
+// Crée un paiement Genius Pay de renouvellement (transaction « renewal:<plan> ») et renvoie sa page.
+// Appelé à l'envoi de l'email ET à chaque clic sur le lien de l'email : les pages Genius Pay
+// expirent, le client doit toujours tomber sur un paiement neuf.
+export async function createRenewalCheckout(sub: RenewalSub, planType: string, amount: number): Promise<string> {
+  if (!sub.user.phone) throw new Error('Numéro de téléphone requis pour le paiement Genius Pay');
+  const { checkoutUrl, reference } = await geniusPayService.initiatePayment({
+    amount,
+    bookingId: sub.id,
+    customerEmail: sub.user.email,
+    customerPhone: sub.user.phone,
+    customerName: `${sub.user.firstName} ${sub.user.lastName}`.trim(),
+    returnUrl: appSubscriptionsUrl('?renewal=1'),
+    metadata: { subscription_id: sub.id, purpose: 'subscription_renewal' },
+  });
+  await prisma.transaction.create({
+    data: {
+      userId: sub.userId, subscriptionId: sub.id, type: 'subscription_payment', amount, fee: 0, netAmount: amount,
+      status: 'initiated', geniusPayTransactionId: reference || null, checkoutUrl, notes: `renewal:${planType}`,
+    },
+  });
+  return checkoutUrl;
+}
+
 // Genius Pay n'expose pas de prélèvement serveur sur l'API marchand (POST /payments/charge
 // répond 405) : le renouvellement passe par un lien de paiement envoyé au professionnel.
 // Payé, le webhook applique le renouvellement (subscriptionsService.applyRenewalPayment).
-// Un seul lien par période de 24 h ; le délai de grâce et la suspension restent inchangés.
+// Un seul email par période de 24 h ; le délai de grâce et la suspension restent inchangés.
+// L'email contient un lien Primeo durable (et non la page Genius Pay, qui expire).
 export async function sendRenewalPaymentLink(
-  sub: { id: string; userId: string; user: { email: string; firstName: string; lastName: string; phone?: string | null } },
+  sub: RenewalSub,
   planType: string,
   planName: string,
   amount: number,
@@ -35,22 +61,9 @@ export async function sendRenewalPaymentLink(
     select: { id: true },
   });
   if (recent) return null;
-  const appUrl = env.FRONTEND_URL ?? 'https://app.primeo.ci';
-  const { checkoutUrl, reference } = await geniusPayService.initiatePayment({
-    amount,
-    bookingId: sub.id,
-    customerEmail: sub.user.email,
-    customerPhone: sub.user.phone,
-    customerName: `${sub.user.firstName} ${sub.user.lastName}`.trim(),
-    returnUrl: appUrl,
-    metadata: { subscription_id: sub.id, purpose: 'subscription_renewal' },
-  });
-  await prisma.transaction.create({
-    data: {
-      userId: sub.userId, subscriptionId: sub.id, type: 'subscription_payment', amount, fee: 0, netAmount: amount,
-      status: 'initiated', geniusPayTransactionId: reference || null, checkoutUrl, notes: `renewal:${planType}`,
-    },
-  });
+  // Paiement créé dès l'envoi : vérifie que Genius Pay répond et sert de marqueur « rappel envoyé ».
+  const checkoutUrl = await createRenewalCheckout(sub, planType, amount);
+  const link = renewalLinkUrl({ subscriptionId: sub.id, planType, amount, issuedAt: Date.now() });
   await sendEmail({
     to: [{ email: sub.user.email, name: sub.user.firstName }],
     subject: `Renouvelez votre abonnement Primeo ${planName}`,
@@ -58,8 +71,9 @@ export async function sendRenewalPaymentLink(
       <p>Bonjour ${sub.user.firstName},</p>
       <p>Votre abonnement <strong>${planName}</strong> arrive à échéance. Pour le renouveler
       (${amount.toLocaleString('fr-FR')} FCFA), réglez-le en Mobile Money ou par carte :</p>
-      <p><a href="${checkoutUrl}" style="display:inline-block;background:#0055FF;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold">Payer mon abonnement</a></p>
-      <p style="color:#5B6472;font-size:13px">Sans paiement, votre abonnement repassera en formule Starter à la fin du délai de grâce.</p>
+      <p><a href="${link}" style="display:inline-block;background:#0055FF;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold">Payer mon abonnement</a></p>
+      <p style="color:#5B6472;font-size:13px">Ce lien reste valable jusqu'à la fin du délai de grâce : chaque clic ouvre une page de paiement sécurisée Genius Pay.
+      Sans paiement, votre abonnement repassera en formule Starter à la fin du délai de grâce.</p>
     </div>`,
   });
   logger.info(`Lien de renouvellement envoyé (sub=${sub.id}, montant=${amount})`);

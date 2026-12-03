@@ -90,8 +90,8 @@ function buildInAppContent(type: NotificationType, data: NotificationData): { ti
       };
     case 'payment_success':
       return {
-        title: 'Paiement reçu',
-        body: `Votre paiement de ${(data['totalAmount'] as number | undefined)?.toLocaleString('fr-CI') ?? '—'} FCFA a été reçu.`,
+        title: data['purchaseLabel'] ? `${String(data['purchaseLabel'])} activé(es)` : 'Paiement reçu',
+        body: `Votre paiement de ${(data['totalAmount'] as number | undefined)?.toLocaleString('fr-CI') ?? '—'} FCFA a été reçu.${data['purchaseDetail'] ? ` ${String(data['purchaseDetail'])}` : ''}`,
       };
     case 'new_message':
       return {

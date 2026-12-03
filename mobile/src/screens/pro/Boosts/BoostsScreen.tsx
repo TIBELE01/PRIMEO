@@ -20,6 +20,7 @@ import { boostsApi } from '../../../services/api/endpoints/boosts';
 import { propertiesApi } from '../../../services/api/endpoints/properties';
 import { HEADER_FG, HEADER_SUBTLE, HEADER_SHAPE } from '../../../theme/header';
 import { HeaderBackdrop } from '../../../components/layout/HeaderBackdrop';
+import { beginCheckout } from '../../../utils/checkoutWindow';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -174,22 +175,25 @@ export default function BoostsScreen() {
           text: 'Payer maintenant',
           style: 'default',
           onPress: async () => {
+            const checkout = beginCheckout();
             setIsPurchasing(true);
             try {
               const res = await boostsApi.create(selectedPropertyId, 'paid');
               const data = res.data?.data ?? res.data;
               if (data?.checkoutUrl) {
-                openCheckout(data.checkoutUrl);
+                checkout.open(data.checkoutUrl);
                 Alert.alert(
                   'Paiement en cours',
                   'Finalisez le paiement dans la page Genius Pay. Le boost sera activé automatiquement dès sa validation.',
                 );
               } else {
+                checkout.cancel();
                 Alert.alert('Succès', 'Votre boost a été activé.');
               }
               setSelectedPropertyId(null);
               await load(true);
             } catch (e) {
+              checkout.cancel();
               Alert.alert('Erreur', extractError(e, 'Impossible de créer le boost. Veuillez réessayer.'));
             } finally {
               setIsPurchasing(false);

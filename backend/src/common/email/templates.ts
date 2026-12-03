@@ -191,6 +191,7 @@ export function renderLocalTemplate(
       const rows: InfoRow[] = [
         { label: 'Référence', value: refId(params['bookingId']) },
         { label: 'Bien', value: p('propertyTitle') },
+        { label: 'Achat', value: p('purchaseLabel') },
         { label: 'Montant payé', value: fmtMoney(params['amount'] ?? params['totalAmount']), highlight: true },
         { label: 'Date', value: p('paymentDate') || new Date().toLocaleDateString('fr-CI') },
       ];
@@ -203,7 +204,7 @@ export function renderLocalTemplate(
           body:
             heading('💳 Votre reçu de paiement') +
             greeting(name) +
-            paragraph('Nous confirmons la bonne réception de votre paiement. Merci de votre confiance.') +
+            paragraph('Nous confirmons la bonne réception de votre paiement. Merci de votre confiance.' + (p('purchaseDetail') ? ` ${p('purchaseDetail')}` : '')) +
             infoCard(rows, { title: 'Détails du paiement' }) +
             (p('invoiceUrl') ? secondaryLink(p('invoiceUrl'), '⤓ Télécharger la facture PDF') : '') +
             signature(),

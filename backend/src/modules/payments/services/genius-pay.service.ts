@@ -4,6 +4,7 @@ import axios from 'axios';
 import { geniusPayConfig } from '../../../config/genius-pay.config';
 import { env } from '../../../config/env.config';
 import { logger } from '../../../common/utils/logger';
+import { HttpError } from '../../../common/handlers/http-error.handler';
 
 export interface GeniusPayInitiateResponse {
   checkoutUrl: string;
@@ -44,6 +45,17 @@ function pick(data: Record<string, unknown>, keys: string[]): string | undefined
   return undefined;
 }
 
+const INITIATE_TIMEOUT_MS = 20_000;
+
+// Erreur de création de paiement : message clair pour le professionnel / le client
+// (au lieu d'une erreur 500 générique).
+export class GeniusPayUnavailableError extends HttpError {
+  constructor(readonly upstreamStatus: number | undefined, readonly upstreamError?: unknown) {
+    super(502, 'Le service de paiement ne répond pas pour le moment. Veuillez réessayer dans quelques instants.');
+    this.name = 'GeniusPayUnavailableError';
+  }
+}
+
 export const geniusPayService = {
   async initiatePayment(params: {
     amount: number;
@@ -71,9 +83,7 @@ export const geniusPayService = {
     // POST /payments — création d'un paiement avec redirection vers la page de checkout.
     // return_url : redirection du navigateur après paiement (frontend).
     // webhook_url / callback_url : notification serveur-à-serveur (backend).
-    const response = await axios.post(
-      `${geniusPayConfig.baseUrl}/payments`,
-      {
+    const body = {
         amount: params.amount,
         currency: geniusPayConfig.currency,
         customer: {
@@ -90,9 +100,29 @@ export const geniusPayService = {
         webhook_url: webhookUrl,
         notify_url: webhookUrl,
         metadata: params.metadata ?? { booking_id: params.bookingId },
-      },
-      { headers: authHeaders() },
-    );
+    };
+
+    // Délai maximal + une seule nouvelle tentative : sans délai, une lenteur de Genius Pay
+    // laissait le bouton « Payer » tourner indéfiniment. Seules les erreurs réseau, les délais
+    // dépassés et les 5xx sont retentées (un refus 4xx est définitif).
+    let response;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        response = await axios.post(`${geniusPayConfig.baseUrl}/payments`, body, {
+          headers: authHeaders(),
+          timeout: INITIATE_TIMEOUT_MS,
+        });
+        break;
+      } catch (err) {
+        const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+        const retryable = status === undefined || status >= 500;
+        if (attempt < 2 && retryable) {
+          logger.warn(`Genius Pay : création du paiement à réessayer (${status ?? (err as Error).message})`);
+          continue;
+        }
+        throw new GeniusPayUnavailableError(status, err);
+      }
+    }
 
     const data = unwrap(response.data);
 

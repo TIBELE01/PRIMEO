@@ -101,7 +101,7 @@ export const boostsService = {
       customerEmail: user.email,
       customerPhone: user.phone ?? undefined,
       customerName: `${user.firstName} ${user.lastName}`.trim(),
-      returnUrl: `${env.FRONTEND_URL ?? env.BACKEND_URL}/boosts?txId=${tx.id}`,
+      returnUrl: `${env.FRONTEND_URL ?? 'https://app.primeo.ci'}/MainTabs/TabSettings/Boosts?txId=${tx.id}`,
     });
 
     await prisma.transaction.update({
