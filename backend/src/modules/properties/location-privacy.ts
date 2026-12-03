@@ -47,3 +47,36 @@ export function applyLocationPrivacy<T extends Record<string, unknown>>(property
     approximateRadius: APPROXIMATE_RADIUS_M,
   };
 }
+
+/** Libellé du bouton d'itinéraire selon le secteur. */
+export function directionsLabel(propertyType: string): string {
+  if (propertyType === 'hotel') return 'Localiser mon hôtel';
+  if (propertyType === 'restaurant') return 'Localiser mon restaurant';
+  if (propertyType.startsWith('immobilier')) return 'Localiser mon bien';
+  return 'Localiser ma résidence';
+}
+
+/**
+ * Lien Google Maps « itinéraire vers le bien » (ouvre l'application Google Maps sur
+ * mobile, le site sinon ; point de départ = position actuelle du client).
+ * Coordonnées exactes en priorité, sinon adresse textuelle. À n'utiliser que pour
+ * une réservation confirmée : le lien révèle l'adresse exacte.
+ */
+export function directionsLink(p: {
+  propertyType: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  street?: string | null;
+  city?: string | null;
+}): { directionsUrl: string; directionsLabel: string; address: string } | null {
+  const hasPoint = typeof p.latitude === 'number' && typeof p.longitude === 'number'
+    && Number.isFinite(p.latitude) && Number.isFinite(p.longitude);
+  const address = [p.street, p.city].filter((s) => typeof s === 'string' && s.trim()).join(', ');
+  if (!hasPoint && !address) return null;
+  const destination = hasPoint ? `${p.latitude},${p.longitude}` : `${address}, Côte d'Ivoire`;
+  return {
+    directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`,
+    directionsLabel: directionsLabel(p.propertyType),
+    address,
+  };
+}

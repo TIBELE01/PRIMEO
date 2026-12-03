@@ -1,3 +1,4 @@
+import { directionsLink } from '../../properties/location-privacy';
 // Genius Pay webhook handler — event-specific processing logic
 import type { Transaction } from '@prisma/client';
 import { prisma } from '../../../database/prisma.service';
@@ -172,6 +173,11 @@ async function notifyBookingConfirmed(bookingId: string): Promise<void> {
         select: {
           title: true,
           ownerId: true,
+          propertyType: true,
+          street: true,
+          city: true,
+          latitude: true,
+          longitude: true,
           owner: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
         },
       },
@@ -225,6 +231,7 @@ async function notifyBookingConfirmed(bookingId: string): Promise<void> {
     balanceDue: booking.remainingCashAmount,
     guests: booking.guests,
     invoiceUrl,
+    directions: directionsLink(booking.property),
   }).catch((err) => logger.warn('Booking confirmation email to client failed', err));
 
   // Email dédié « facture » au client : lien + PDF en pièce jointe (indépendant

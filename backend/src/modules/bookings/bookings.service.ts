@@ -1,3 +1,4 @@
+import { directionsLink } from '../properties/location-privacy';
 import { applyLocationPrivacy } from '../properties/location-privacy';
 // Bookings service — availability check, Genius Pay initiation, status transitions
 import { propertyEventsService } from '../analytics/property-events.service';
@@ -721,7 +722,41 @@ export const bookingsService = {
       return tx.booking.findUnique({ where: { id } });
     });
 
+    // Confirmation manuelle par le professionnel (paiement sur place, demande immobilière) :
+    // le client n'était pas prévenu. Email de confirmation avec l'itinéraire vers le bien.
+    void bookingsService._notifyClientOfManualConfirmation(id).catch(
+      (err) => logger.warn(`Notification de confirmation (pro) échouée pour ${id}`, err),
+    );
+
     return updated;
+  },
+
+  async _notifyClientOfManualConfirmation(bookingId: string) {
+    const b = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        client: { select: { id: true } },
+        property: { select: { title: true, propertyType: true, street: true, city: true, latitude: true, longitude: true } },
+      },
+    });
+    if (!b) return;
+    const fmt = (d: Date) => d.toLocaleDateString('fr-CI', { day: 'numeric', month: 'short', year: 'numeric' });
+    const isInterest = b.property.propertyType.startsWith('immobilier');
+    const money = (n?: number | null) => (typeof n === 'number' && n > 0 ? n : undefined);
+    await notificationsService.notify({
+      type: 'booking_confirmed',
+      recipientId: b.client.id,
+      data: {
+        bookingId: b.id,
+        propertyTitle: b.property.title,
+        startDate: fmt(b.startDate),
+        endDate: fmt(b.endDate),
+        ...(isInterest ? { mode: 'interest' } : { guests: b.guests }),
+        ...(!isInterest && money(b.totalAmount) !== undefined ? { totalAmount: b.totalAmount } : {}),
+        ...(!isInterest && money(b.remainingCashAmount) !== undefined ? { balanceDue: b.remainingCashAmount } : {}),
+        ...(directionsLink(b.property) ?? {}),
+      },
+    });
   },
 
   async complete(id: string, userId: string) {
@@ -798,7 +833,10 @@ export const bookingsService = {
   // lorsqu'une réservation est confirmée dès sa création (restaurant ou cash intégral).
   async _notifyBookingCreatedConfirmed(
     bookingId: string,
-    property: { ownerId: string; title: string },
+    property: {
+      ownerId: string; title: string; propertyType?: string;
+      street?: string | null; city?: string | null; latitude?: number | null; longitude?: number | null;
+    },
     client: { id: string; firstName: string; lastName: string },
     startDate: Date,
     endDate: Date,
@@ -829,9 +867,11 @@ export const bookingsService = {
       ...(extra?.reservationTime ? { reservationTime: extra.reservationTime } : {}),
       ...(extra?.mode === 'table' ? { mode: 'table' } : {}),
     };
+    // Bouton « Localiser ma résidence / mon hôtel / … » : uniquement dans l'email du client
+    const directions = property.propertyType ? directionsLink({ ...property, propertyType: property.propertyType }) : null;
     await Promise.allSettled([
       notificationsService.notify({ type: 'new_booking', recipientId: property.ownerId, data }),
-      notificationsService.notify({ type: 'booking_confirmed', recipientId: client.id, data }),
+      notificationsService.notify({ type: 'booking_confirmed', recipientId: client.id, data: { ...data, ...(directions ?? {}) } }),
     ]);
   },
 

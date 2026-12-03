@@ -29,6 +29,11 @@ function fmtMoney(value: unknown): string {
   return /^\d+$/.test(str) ? `${Number(str).toLocaleString('fr-CI')} FCFA` : str;
 }
 
+/** Échappe une valeur saisie par un utilisateur (adresse…) avant insertion dans le HTML. */
+function escHtml(v: string): string {
+  return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 /** Référence courte et lisible à partir d'un identifiant (8 premiers caractères). */
 function refId(id: unknown): string {
   const str = String(id ?? '');
@@ -102,14 +107,18 @@ export function renderLocalTemplate(
     // ── 3 · Confirmation de réservation (client) ────────────────────────────
     case 3: {
       const isTable = p('mode') === 'table' || !!params['reservationTime'];
+      const isInterest = p('mode') === 'interest';
       const rows: InfoRow[] = [
         { label: isTable ? 'Établissement' : 'Bien', value: p('propertyTitle') },
-        ...(isTable
+        ...(isInterest
+          ? []
+          : isTable
           ? [{ label: 'Date', value: p('startDate') }]
           : [
               { label: 'Arrivée', value: p('startDate') },
               { label: 'Départ', value: p('endDate') },
             ]),
+        { label: 'Adresse', value: escHtml(p('address')) },
         { label: 'Heure', value: p('reservationTime') },
         { label: 'Voyageurs', value: p('guests') },
         { label: 'Montant total', value: fmtMoney(params['totalAmount']), highlight: true },
@@ -129,11 +138,17 @@ export function renderLocalTemplate(
             heading('✅ Votre réservation est confirmée', 'success') +
             greeting(p('firstName')) +
             paragraph(
-              isTable
+              isInterest
+                ? 'Bonne nouvelle ! Le professionnel a accepté votre demande pour ce bien. Vous pouvez convenir d’une visite avec lui depuis la messagerie Primeo.'
+                : isTable
                 ? 'Votre table est réservée. Nous avons hâte de vous accueillir !'
                 : 'Bonne nouvelle ! Votre réservation est confirmée. Voici le récapitulatif :',
             ) +
-            infoCard(rows, { title: 'Détails de la réservation' }) +
+            infoCard(rows, { title: isInterest ? 'Votre demande' : 'Détails de la réservation' }) +
+            // Itinéraire Google Maps vers l'adresse exacte (réservation confirmée)
+            (/^https:\/\/www\.google\.com\/maps\//.test(p('directionsUrl'))
+              ? button(p('directionsUrl').replace(/&/g, '&amp;'), `📍 ${p('directionsLabel') || 'Localiser le bien'}`, 'primary')
+              : '') +
             button(p('bookingUrl') || appUrl('/'), 'Voir ma réservation', 'success') +
             (p('invoiceUrl') ? secondaryLink(p('invoiceUrl'), '⤓ Télécharger ma facture') : '') +
             signature(),

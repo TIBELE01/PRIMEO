@@ -399,8 +399,10 @@ export async function sendBookingConfirmationEmail(opts: {
   balanceDue?: number;
   guests?: number;
   reservationTime?: string;
-  mode?: 'stay' | 'table';
+  mode?: 'stay' | 'table' | 'interest';
   invoiceUrl?: string;
+  /** Itinéraire Google Maps vers le bien (cf. directionsLink) */
+  directions?: { directionsUrl: string; directionsLabel: string; address: string } | null;
 }): Promise<void> {
   // Les montants sont transmis en valeur numérique : le template les formate
   // (et masque les lignes nulles). On n'inclut payé/solde que s'ils sont > 0.
@@ -416,7 +418,8 @@ export async function sendBookingConfirmationEmail(opts: {
     ...(money(opts.balanceDue) !== undefined ? { balanceDue: opts.balanceDue } : {}),
     ...(opts.guests ? { guests: opts.guests } : {}),
     ...(opts.reservationTime ? { reservationTime: opts.reservationTime } : {}),
-    ...(opts.mode === 'table' ? { mode: 'table' } : {}),
+    ...(opts.mode === 'table' || opts.mode === 'interest' ? { mode: opts.mode } : {}),
+    ...(opts.directions ?? {}),
     bookingUrl: `${env.FRONTEND_URL ?? 'https://primeo.ci'}/bookings/${opts.bookingId}`,
     invoiceUrl: opts.invoiceUrl ?? '',
   });

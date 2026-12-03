@@ -52,3 +52,38 @@ describe('Modification d’un bien — données renvoyées par le formulaire', (
     expect(CreatePropertyBody.safeParse(base).success).toBe(false);
   });
 });
+
+jest.mock('../../config/env.config', () => ({ env: { FRONTEND_URL: 'https://app.primeo.ci', BACKEND_URL: 'https://api.primeo.ci' } }));
+import { directionsLink } from './location-privacy';
+import { renderLocalTemplate } from '../../common/email/templates';
+
+describe('Email de confirmation — bouton itinéraire', () => {
+  it('libellé par secteur', () => {
+    const base = { latitude: 5.36, longitude: -3.95 };
+    expect(directionsLink({ ...base, propertyType: 'residence' })!.directionsLabel).toBe('Localiser ma résidence');
+    expect(directionsLink({ ...base, propertyType: 'hotel' })!.directionsLabel).toBe('Localiser mon hôtel');
+    expect(directionsLink({ ...base, propertyType: 'immobilier_achat' })!.directionsLabel).toBe('Localiser mon bien');
+    expect(directionsLink({ ...base, propertyType: 'restaurant' })!.directionsLabel).toBe('Localiser mon restaurant');
+  });
+
+  it('lien Google Maps itinéraire : coordonnées exactes, sinon adresse', () => {
+    expect(directionsLink({ propertyType: 'hotel', latitude: 6.82, longitude: -5.276 })!.directionsUrl)
+      .toBe('https://www.google.com/maps/dir/?api=1&destination=6.82%2C-5.276');
+    expect(directionsLink({ propertyType: 'hotel', street: 'Rue 12', city: 'Daloa' })!.directionsUrl)
+      .toContain('destination=Rue%2012%2C%20Daloa%2C%20C%C3%B4te%20d\'Ivoire');
+    expect(directionsLink({ propertyType: 'hotel' })).toBeNull();
+  });
+
+  it('template 3 : bouton présent avec le bon libellé, adresse échappée', () => {
+    const d = directionsLink({ propertyType: 'residence', latitude: 5.3, longitude: -3.9, street: 'Rue <b>1</b>', city: 'Abidjan' })!;
+    const { html } = renderLocalTemplate(3, { firstName: 'Awa', propertyTitle: 'Studio', bookingId: 'abc', ...d });
+    expect(html).toContain('📍 Localiser ma résidence');
+    expect(html).toContain('https://www.google.com/maps/dir/?api=1&amp;destination=5.3%2C-3.9');
+    expect(html).toContain('Rue &lt;b&gt;1&lt;/b&gt;, Abidjan');
+  });
+
+  it('template 3 sans itinéraire (ou lien non Google) : pas de bouton', () => {
+    expect(renderLocalTemplate(3, { propertyTitle: 'S' }).html).not.toContain('Localiser');
+    expect(renderLocalTemplate(3, { propertyTitle: 'S', directionsUrl: 'https://evil.example', directionsLabel: 'Localiser' }).html).not.toContain('evil.example');
+  });
+});
