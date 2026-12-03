@@ -33,7 +33,7 @@ export function buildLeafletHtml(o: LeafletOptions): string {
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>html,body,#m{margin:0;padding:0;height:100%;width:100%;background:#E5E7EB;font-family:system-ui,sans-serif}
-.hint{position:absolute;z-index:500;left:8px;right:8px;bottom:8px;background:rgba(17,24,39,.78);color:#fff;font-size:12px;padding:6px 10px;border-radius:8px;text-align:center;pointer-events:none}</style>
+.hint{position:absolute;z-index:500;left:56px;right:8px;top:8px;background:rgba(17,24,39,.78);color:#fff;font-size:12px;padding:6px 10px;border-radius:8px;text-align:center;pointer-events:none}</style>
 </head><body><div id="m"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -46,6 +46,7 @@ export function buildLeafletHtml(o: LeafletOptions): string {
   }
   if(!window.L){document.getElementById('m').innerHTML='<p style="padding:16px;color:#6B7280;text-align:center">Carte indisponible</p>';return;}
   var map=L.map('m',{scrollWheelZoom:false,tap:true}).setView([c.lat,c.lng],c.zoom);
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
   L.tileLayer(c.tiles,{maxZoom:20,attribution:'Powered by Geoapify | &copy; OpenStreetMap'}).addTo(map);
   var icon=L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,28],
     html:'<svg width="28" height="28" viewBox="0 0 24 24"><path fill="'+c.color+'" stroke="#fff" stroke-width="1.5" d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>'});
