@@ -77,6 +77,24 @@ websiteRouter.get('/press/articles/:slug', async (req, res, next) => {
 
 websiteRouter.use('/admin', authenticate, authorize('admin'));
 
+// Contrôle de forme des écritures du CMS : un corps JSON doit être un objet, et un réordonnancement
+// une liste d'identifiants. Sans ce contrôle, un corps invalide provoquait une erreur 500.
+websiteRouter.use('/admin', (req, res, next) => {
+  if (!['POST', 'PUT', 'PATCH'].includes(req.method)) return next();
+  if (Array.isArray(req.body)) {
+    res.status(400).json({ error: 'Format de données invalide' });
+    return;
+  }
+  if (req.method === 'PUT' && req.path.endsWith('/reorder')) {
+    const ids = (req.body as { ids?: unknown } | undefined)?.ids;
+    if (!Array.isArray(ids) || ids.length > 500 || !ids.every((id) => typeof id === 'string' && id.length > 0)) {
+      res.status(400).json({ error: 'Liste d\'identifiants invalide' });
+      return;
+    }
+  }
+  next();
+});
+
 // ── Espace presse (admin) ────────────────────────────────────────────────────────
 websiteRouter.get('/admin/press/articles', async (_req, res, next) => {
   try { res.json(await pressService.adminList()); } catch (e) { next(e); }

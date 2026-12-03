@@ -1,6 +1,10 @@
 // Admin controller — platform management operations
 import { Request, Response, NextFunction } from 'express';
 import { adminService } from './admin.service';
+import { HttpError } from '../../common/handlers/http-error.handler';
+
+// Modèles d'email modifiables depuis l'administration (cf. page Configuration > Emails)
+const EMAIL_TEMPLATE_NAMES = new Set(['booking_confirmation', 'password_reset', 'booking_reminder', 'invoice', 'dispute_notification', 'subscription_renewal']);
 import { reviewsService } from '../reviews/reviews.service';
 
 export async function getSubscriptionHistory(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -422,7 +426,16 @@ export async function listEmailTemplates(_req: Request, res: Response, next: Nex
 
 export async function upsertEmailTemplate(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    await adminService.upsertEmailTemplate(req.params['name']!, req.body, req.user!.sub);
+    // Seuls les modèles proposés par l'administration sont modifiables, avec un objet et un contenu.
+    const name = req.params['name'] ?? '';
+    const body = req.body as { subject?: unknown; bodyHtml?: unknown; variables?: unknown } | undefined;
+    if (!EMAIL_TEMPLATE_NAMES.has(name)) throw new HttpError(404, 'Modèle d\'email inconnu');
+    if (!body || Array.isArray(body) || typeof body.subject !== 'string' || !body.subject.trim()
+      || typeof body.bodyHtml !== 'string' || !body.bodyHtml.trim()
+      || (body.variables !== undefined && (!Array.isArray(body.variables) || !body.variables.every((v) => typeof v === 'string')))) {
+      throw new HttpError(400, 'L\'objet et le contenu du modèle sont obligatoires');
+    }
+    await adminService.upsertEmailTemplate(name, { subject: body.subject, bodyHtml: body.bodyHtml, variables: body.variables as string[] | undefined }, req.user!.sub);
     res.json({ message: 'Template mis à jour' });
   } catch (err) {
     next(err);

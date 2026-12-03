@@ -226,6 +226,12 @@ export default function EmailTemplatesPage() {
         </div>
       </div>
 
+      <div role="note" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        Les emails automatiques sont actuellement envoyés à partir des modèles enregistrés dans Brevo.
+        Les textes enregistrés sur cette page servent de référence et ne sont pas encore appliqués aux envois :
+        pour modifier un email reçu par les utilisateurs, modifiez le modèle correspondant dans Brevo.
+      </div>
+
       <div className="space-y-2">
         {templates.map((tpl) => (
           <Card key={tpl.name} padding={false} className="overflow-hidden">
