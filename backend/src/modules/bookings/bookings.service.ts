@@ -69,6 +69,11 @@ export const bookingsService = {
     // Les restaurants : réservation de table gratuite (date + heure + couverts),
     // confirmée immédiatement, sans paiement et sans blocage du calendrier.
     const isRestaurant = property.propertyType === 'restaurant';
+    // Le restaurateur a désactivé « Proposer la réservation de tables » : le bouton est
+    // masqué côté client, et l'API refuse aussi la réservation (appel direct, ancien écran).
+    if (isRestaurant && !(property as { tableReservationEnabled?: boolean }).tableReservationEnabled) {
+      throw new HttpError(400, 'Ce restaurant ne propose pas la réservation de tables. Vous pouvez commander directement.');
+    }
 
     // ── Immobilier : créer une demande d'intérêt (sans paiement) ──────────
     if (isRealEstate) {

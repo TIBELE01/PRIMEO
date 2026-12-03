@@ -9,7 +9,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
-  StyleSheet, Alert, Modal, TextInput, ActivityIndicator,
+  StyleSheet, Alert, Modal, TextInput, ActivityIndicator, Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -17,6 +17,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { useProTheme } from '../../hooks/useProTheme';
 import { usersApi } from '../../services/api/endpoints/users';
+import { restaurantApi } from '../../services/api/endpoints/restaurantApi';
 import { useAuthStore } from '../../store/authStore';
 import { legalUrl, openExternal } from '../../constants/externalLinks';
 import { socketService } from '../../services/socket/socketService';
@@ -89,6 +90,36 @@ export default function ProSettingsScreen() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { loadProfile(); }, [loadProfile]);
+
+  // ── Restaurant : « Proposer la réservation de tables » (désactivé par défaut) ──
+  const isRestaurant = user?.role === 'restaurateur';
+  const [tableBooking, setTableBooking] = useState<boolean | null>(null);
+  const [tableBookingSaving, setTableBookingSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isRestaurant) return;
+    restaurantApi.getMyRestaurant()
+      .then((res) => {
+        const resto = res.data?.data ?? res.data;
+        setTableBooking(!!resto?.tableReservationEnabled);
+      })
+      .catch(() => setTableBooking(false));
+  }, [isRestaurant]);
+
+  const toggleTableBooking = async (value: boolean) => {
+    const previous = tableBooking;
+    setTableBooking(value);
+    setTableBookingSaving(true);
+    try {
+      await restaurantApi.updateMyRestaurant({ tableReservationEnabled: value });
+    } catch (e: unknown) {
+      setTableBooking(previous);
+      const err = e as { response?: { data?: { error?: string } } };
+      Alert.alert('Erreur', err.response?.data?.error ?? "Impossible d'enregistrer ce réglage. Réessayez.");
+    } finally {
+      setTableBookingSaving(false);
+    }
+  };
 
   // ── Actions dangereuses ──────────────────────────────────────────────────
 
@@ -208,6 +239,34 @@ export default function ProSettingsScreen() {
           <ProfileActionRow icon="wallet-outline" label="Reversements" color={accent} onPress={() => safeNavigate('Payouts', 'Les reversements seront bientôt disponibles.')} />
           <ProfileActionRow icon="download-outline" label="Exporter mes données" color={accent} last onPress={() => safeNavigate('DataExports', 'L\'export de données sera bientôt disponible.')} />
         </ProfileAccordion>
+
+        {/* ── 2bis-resto. Réservation de tables (comptes restaurant uniquement) ── */}
+        {isRestaurant && (
+          <ProfileAccordion
+            title="Réservations" icon="restaurant-outline" color={accent}
+            open={openKey === 'resto'} onToggle={() => toggle('resto')}
+          >
+            <View style={s.switchRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.switchLabel}>Proposer la réservation de tables</Text>
+                <Text style={s.switchHint}>
+                  Activé : vos clients voient « Réserver une table » et « Commander ». Désactivé : seul « Commander » est proposé.
+                </Text>
+              </View>
+              {tableBooking === null ? (
+                <ActivityIndicator size="small" color={accent} />
+              ) : (
+                <Switch
+                  value={tableBooking}
+                  onValueChange={toggleTableBooking}
+                  disabled={tableBookingSaving}
+                  trackColor={{ true: accent }}
+                  accessibilityLabel="Proposer la réservation de tables"
+                />
+              )}
+            </View>
+          </ProfileAccordion>
+        )}
 
         {/* ── 2ter. Parrainage : code personnel, partage, filleuls et récompenses ── */}
         <ProfileAccordion
@@ -371,6 +430,9 @@ const s = StyleSheet.create({
   profileInfo:     { flex: 1 },
   profileName:     { fontSize: 16, fontWeight: '700', color: '#fff' },
   profileEmail:    { fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 },
+  switchRow:       { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
+  switchLabel:     { fontSize: 14.5, fontWeight: '600', color: '#111827' },
+  switchHint:      { fontSize: 12.5, color: '#6B7280', marginTop: 3, lineHeight: 17 },
   roleBadge:       { alignSelf: 'flex-start', marginTop: 6, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.25)' },
   roleText:        { fontSize: 11, fontWeight: '600', color: '#fff' },
 

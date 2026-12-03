@@ -200,7 +200,7 @@ export default function RestaurantTablesScreen() {
         {/* Configuration : activer la réservation de tables (désactivée par défaut) */}
         <View style={styles.configCard}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.configTitle}>Activer la réservation de tables</Text>
+            <Text style={styles.configTitle}>Proposer la réservation de tables</Text>
             <Text style={styles.configSub}>
               Si activé, les clients peuvent réserver une table depuis votre fiche. Sinon, seul « Commander » est proposé.
             </Text>

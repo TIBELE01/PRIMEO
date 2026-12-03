@@ -119,12 +119,15 @@ export const restaurantService = {
   // Configuration du restaurant (ex : activation de la réservation de tables).
   // Désactiver n'annule PAS les réservations existantes — c'est seulement
   // l'affichage du bouton côté client qui est conditionné.
-  async updateSettings(propertyId: string, ownerId: string, data: { tableReservationEnabled?: boolean }) {
+  async updateSettings(propertyId: string, ownerId: string, data: { tableReservationEnabled?: unknown }) {
+    if (data?.tableReservationEnabled !== undefined && typeof data.tableReservationEnabled !== 'boolean') {
+      throw new HttpError(400, 'tableReservationEnabled doit valoir true ou false');
+    }
     await requireOwnership(propertyId, ownerId);
     return prisma.property.update({
       where: { id: propertyId },
       data: {
-        ...(data.tableReservationEnabled !== undefined ? { tableReservationEnabled: data.tableReservationEnabled } : {}),
+        ...(data.tableReservationEnabled !== undefined ? { tableReservationEnabled: data.tableReservationEnabled as boolean } : {}),
       },
     });
   },

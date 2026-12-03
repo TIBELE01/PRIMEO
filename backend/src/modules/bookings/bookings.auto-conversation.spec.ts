@@ -73,6 +73,7 @@ describe('Réservation restaurant — conversation auto + notifications', () => 
   it('crée le message automatique structuré et notifie le client ET le professionnel', async () => {
     mockPrisma.property.findUnique.mockResolvedValue({
       id: 'prop-resto', ownerId: OWNER, propertyType: 'restaurant', status: 'active', capacity: 50, title: 'La Saveur du Monde',
+      tableReservationEnabled: true,
     });
 
     const start = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
@@ -87,6 +88,21 @@ describe('Réservation restaurant — conversation auto + notifications', () => 
     // Notifications : nouvelle réservation au pro + confirmation au client
     expect(notificationsService.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'new_booking', recipientId: OWNER }));
     expect(notificationsService.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'booking_confirmed', recipientId: CLIENT }));
+  });
+});
+
+describe('Restaurant — réservation de tables désactivée', () => {
+  it('refuse la réservation (400) sans rien créer ni notifier', async () => {
+    mockPrisma.property.findUnique.mockResolvedValue({
+      id: 'prop-resto', ownerId: OWNER, propertyType: 'restaurant', status: 'active', capacity: 50, title: 'La Saveur du Monde',
+      tableReservationEnabled: false,
+    });
+    const start = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    await expect(bookingsService.create(CLIENT, {
+      propertyId: 'prop-resto', startDate: start, endDate: start, guests: 2,
+      paymentOption: 'zero_online', reservationTime: '19:30',
+    } as never)).rejects.toMatchObject({ statusCode: 400 });
+    expect(notificationsService.notify).not.toHaveBeenCalled();
   });
 });
 
