@@ -152,11 +152,20 @@ export const messagingService = {
       orderBy: { updatedAt: 'desc' },
     });
 
+    // Messages non lus : une seule requête groupée (au lieu d'un comptage par conversation,
+    // qui saturait le pool de connexions pour les comptes ayant beaucoup de réservations).
+    const unreadRows = bookings.length
+      ? await prisma.message.groupBy({
+          by: ['bookingId'],
+          where: { bookingId: { in: bookings.map((b) => b.id) }, receiverId: userId, isRead: false },
+          _count: { _all: true },
+        })
+      : [];
+    const unreadByBooking = new Map(unreadRows.map((r) => [r.bookingId, r._count._all]));
+
     const conversations = await Promise.all(
       bookings.map(async (b) => {
-        const unreadCount = await prisma.message.count({
-          where: { bookingId: b.id, receiverId: userId, isRead: false },
-        });
+        const unreadCount = unreadByBooking.get(b.id) ?? 0;
         const lastMsg = b.messages[0] ?? null;
         // Role-aware: property owner sees the client; client sees the property owner
         const isOwner = b.property.ownerId === userId;
