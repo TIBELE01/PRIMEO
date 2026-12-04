@@ -37,7 +37,11 @@ interface Subscription {
 
 interface Invoice {
   id: string;
-  date: string;
+  date?: string;
+  completedAt?: string | null;
+  initiatedAt?: string | null;
+  createdAt?: string | null;
+  type?: string;
   description?: string;
   amount: number;
   status: 'paid' | 'pending' | string;
@@ -46,7 +50,11 @@ interface Invoice {
 
 interface Transaction {
   id: string;
-  date: string;
+  date?: string;
+  completedAt?: string | null;
+  initiatedAt?: string | null;
+  createdAt?: string | null;
+  status?: string;
   description?: string;
   amount: number;
   type?: string;
@@ -166,12 +174,47 @@ function toBackendPlan(key: PlanKey): string {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function formatDate(iso: string): string {
+function formatDate(iso?: string | null): string {
+  if (!iso) return '—';
   const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
   const dd = String(d.getDate()).padStart(2, '0');
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const yyyy = d.getFullYear();
   return `${dd}/${mm}/${yyyy}`;
+}
+
+// Les factures / transactions renvoyées par l'API sont des paiements : la date
+// utile est la date d'encaissement, à défaut celle de l'initiation.
+function paymentDate(p: { date?: string; completedAt?: string | null; initiatedAt?: string | null; createdAt?: string | null }): string | undefined {
+  return p.date ?? p.completedAt ?? p.initiatedAt ?? p.createdAt ?? undefined;
+}
+
+const PAYMENT_TYPE_LABELS: Record<string, string> = {
+  client_payment: 'Paiement client',
+  subscription_payment: 'Abonnement',
+  boost_purchase: 'Boost',
+  refund: 'Remboursement',
+  payout_to_professional: 'Versement',
+  referral_reward: 'Parrainage',
+  market_report_purchase: 'Rapport de marché',
+};
+
+// Sommes payées par le professionnel (sorties) vs reçues (entrées)
+const OUTGOING_TYPES = new Set(['subscription_payment', 'boost_purchase', 'market_report_purchase']);
+
+function paymentStatus(status?: string): { label: string; bg: string; color: string } {
+  switch (status) {
+    case 'success':
+    case 'paid':
+      return { label: 'Payée', bg: '#D1FAE5', color: '#065F46' };
+    case 'failed':
+      return { label: 'Échouée', bg: '#FEE2E2', color: '#B91C1C' };
+    case 'refunded':
+      return { label: 'Remboursée', bg: '#E0E7FF', color: '#3730A3' };
+    default:
+      return { label: 'En attente', bg: '#FEF3C7', color: '#D97706' };
+  }
 }
 
 function formatAmount(n?: number | null): string {
@@ -445,28 +488,28 @@ function InvoiceItem({ invoice }: { invoice: Invoice }) {
     }
   };
 
-  const isPaid = invoice.status === 'paid';
+  const st = paymentStatus(invoice.status);
 
   return (
     <View style={styles.invoiceItem}>
       <View style={styles.invoiceLeft}>
-        <Text style={styles.invoiceDate}>{formatDate(invoice.date)}</Text>
+        <Text style={styles.invoiceDate}>{formatDate(paymentDate(invoice))}</Text>
         <Text style={styles.invoiceDesc} numberOfLines={1}>
-          {invoice.description ?? 'Facture abonnement'}
+          {invoice.description ?? (invoice.type === 'boost_purchase' ? 'Achat de boost' : 'Facture abonnement')}
         </Text>
         <View
           style={[
             styles.invoiceStatusBadge,
-            { backgroundColor: isPaid ? '#D1FAE5' : '#FEF3C7' },
+            { backgroundColor: st.bg },
           ]}
         >
           <Text
             style={[
               styles.invoiceStatusText,
-              { color: isPaid ? '#065F46' : '#D97706' },
+              { color: st.color },
             ]}
           >
-            {isPaid ? 'Payée' : 'En attente'}
+            {st.label}
           </Text>
         </View>
       </View>
@@ -484,7 +527,8 @@ function InvoiceItem({ invoice }: { invoice: Invoice }) {
 // ─── Transaction item ─────────────────────────────────────────────────────────
 
 function TransactionItem({ transaction }: { transaction: Transaction }) {
-  const isDebit = (transaction.amount ?? 0) < 0;
+  const isDebit = (transaction.amount ?? 0) < 0 || OUTGOING_TYPES.has(transaction.type ?? '');
+  const st = paymentStatus(transaction.status);
   return (
     <View style={styles.transactionItem}>
       <View style={styles.transactionLeft}>
@@ -502,9 +546,11 @@ function TransactionItem({ transaction }: { transaction: Transaction }) {
         </View>
         <View>
           <Text style={styles.transactionDesc} numberOfLines={1}>
-            {transaction.description ?? 'Transaction'}
+            {transaction.description ?? PAYMENT_TYPE_LABELS[transaction.type ?? ''] ?? 'Transaction'}
           </Text>
-          <Text style={styles.transactionDate}>{formatDate(transaction.date)}</Text>
+          <Text style={styles.transactionDate}>
+            {formatDate(paymentDate(transaction))}{transaction.status && transaction.status !== 'success' ? ` · ${st.label}` : ''}
+          </Text>
         </View>
       </View>
       <View style={styles.transactionRight}>
@@ -518,7 +564,7 @@ function TransactionItem({ transaction }: { transaction: Transaction }) {
         </Text>
         {transaction.type ? (
           <View style={styles.typeBadge}>
-            <Text style={styles.typeBadgeText}>{transaction.type}</Text>
+            <Text style={styles.typeBadgeText}>{PAYMENT_TYPE_LABELS[transaction.type] ?? transaction.type}</Text>
           </View>
         ) : null}
       </View>
@@ -590,7 +636,9 @@ export default function SubscriptionsScreen() {
 
     if (txRes.status === 'fulfilled') {
       const d = txRes.value.data?.data ?? txRes.value.data;
-      setTransactions(Array.isArray(d) ? d : []);
+      // L'API renvoie { transactions, total, page, … } (paginé) ou un tableau
+      const list = Array.isArray(d) ? d : Array.isArray(d?.transactions) ? d.transactions : [];
+      setTransactions(list);
     }
 
     if (silent) setRefreshing(false);

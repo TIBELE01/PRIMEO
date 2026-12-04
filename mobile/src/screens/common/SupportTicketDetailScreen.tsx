@@ -72,6 +72,8 @@ export default function SupportTicketDetailScreen() {
 
   const load = useCallback(async () => {
     setError(false);
+    // Lien ouvert sans identifiant (URL tronquée) : pas d'appel API inutile
+    if (!ticketId) { setError(true); setLoading(false); return; }
     try {
       const data = await supportApi.getTicket(ticketId);
       setTicket(data as unknown as SupportTicket);

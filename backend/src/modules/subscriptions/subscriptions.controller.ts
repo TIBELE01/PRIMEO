@@ -46,12 +46,21 @@ export async function cancelSubscription(req: Request, res: Response, next: Next
   }
 }
 
+// Le payload brut du prestataire de paiement reste interne : jamais renvoyé au client
+function stripWebhookPayload<T>(list: T[]): T[] {
+  return list.map((t) => {
+    if (!t || typeof t !== 'object') return t;
+    const { webhookPayload: _omit, ...rest } = t as Record<string, unknown>;
+    return rest as T;
+  });
+}
+
 export async function listInvoices(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const page = parseInt((req.query['page'] as string) ?? '1');
     const limit = parseInt((req.query['limit'] as string) ?? '20');
     const result = await subscriptionsService.listInvoices(req.user!.sub, page, limit);
-    res.json(result);
+    res.json({ ...result, data: stripWebhookPayload(result.data) });
   } catch (err) {
     next(err);
   }
