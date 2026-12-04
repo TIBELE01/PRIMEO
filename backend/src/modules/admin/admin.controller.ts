@@ -431,9 +431,11 @@ export async function upsertEmailTemplate(req: Request, res: Response, next: Nex
     const body = req.body as { subject?: unknown; bodyHtml?: unknown; variables?: unknown } | undefined;
     if (!EMAIL_TEMPLATE_NAMES.has(name)) throw new HttpError(404, 'Modèle d\'email inconnu');
     if (!body || Array.isArray(body) || typeof body.subject !== 'string' || !body.subject.trim()
-      || typeof body.bodyHtml !== 'string' || !body.bodyHtml.trim()
-      || (body.variables !== undefined && (!Array.isArray(body.variables) || !body.variables.every((v) => typeof v === 'string')))) {
+      || typeof body.bodyHtml !== 'string' || !body.bodyHtml.trim()) {
       throw new HttpError(400, 'L\'objet et le contenu du modèle sont obligatoires');
+    }
+    if (body.variables !== undefined && (!Array.isArray(body.variables) || !body.variables.every((v) => typeof v === 'string'))) {
+      throw new HttpError(400, 'La liste des variables doit contenir uniquement des noms de variables');
     }
     await adminService.upsertEmailTemplate(name, { subject: body.subject, bodyHtml: body.bodyHtml, variables: body.variables as string[] | undefined }, req.user!.sub);
     res.json({ message: 'Template mis à jour' });

@@ -253,9 +253,15 @@ export async function getProductsUpcoming(req: Request, res: Response, next: Nex
 
 // ── Admin — Products page ─────────────────────────────────────────────────────
 
+// Sections uniques de la page Produits : champs texte requis, nombres entiers
+function isText(v: unknown): v is string { return typeof v === 'string' && v.trim().length > 0; }
+function isCount(v: unknown): boolean { const n = Number(v); return v !== '' && v !== null && Number.isInteger(n) && n >= 0; }
+function badRequest(res: Response, msg: string): void { res.status(400).json({ error: msg }); }
+
 export async function adminUpdateProductsIntro(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { title, paragraph } = req.body;
+    const { title, paragraph } = req.body ?? {};
+    if (!isText(title) || typeof paragraph !== 'string') return badRequest(res, 'Le titre et le paragraphe sont obligatoires');
     res.json(await websiteService.upsertProductsIntro({ title, paragraph }, req.user!.sub));
   } catch (e) { next(e); }
 }
@@ -288,14 +294,18 @@ export async function adminReorderSubRows(req: Request, res: Response, next: Nex
 
 export async function adminUpdateProductsBoost(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { title, description, price, duration, ctaLabel, ctaUrl } = req.body;
+    const { title, description, price, duration, ctaLabel, ctaUrl } = req.body ?? {};
+    if (!isText(title) || typeof description !== 'string') return badRequest(res, 'Le titre et la description sont obligatoires');
+    if (!isCount(price) || !isCount(duration)) return badRequest(res, 'Le prix et la durée doivent être des nombres entiers positifs');
     res.json(await websiteService.upsertProductsBoost({ title, description, price: Number(price), duration: Number(duration), ctaLabel, ctaUrl }, req.user!.sub));
   } catch (e) { next(e); }
 }
 
 export async function adminUpdateProductsAds(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { title, description, formats, ctaLabel, ctaUrl } = req.body;
+    const { title, description, formats, ctaLabel, ctaUrl } = req.body ?? {};
+    if (!isText(title) || typeof description !== 'string') return badRequest(res, 'Le titre et la description sont obligatoires');
+    if (formats !== undefined && typeof formats !== 'string' && !Array.isArray(formats)) return badRequest(res, 'Formats invalides');
     const formatsStr = typeof formats === 'string' ? formats : JSON.stringify(formats || []);
     res.json(await websiteService.upsertProductsAds({ title, description, formats: formatsStr, ctaLabel, ctaUrl }, req.user!.sub));
   } catch (e) { next(e); }
