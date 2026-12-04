@@ -171,6 +171,11 @@ export function createApp(): Application {
     next(err);
   });
 
+  // Erreurs Prisma converties en HttpError AVANT Sentry : une donnée mal formée (400),
+  // un doublon (409) ou un élément absent (404) ne sont pas des pannes serveur.
+  // Les vraies erreurs base (500 / 503) restent remontées à Sentry.
+  app.use(handlePrismaError);
+
   // Sentry error handler — must come AFTER all routes and BEFORE custom error handlers
   if (env.SENTRY_DSN) {
     Sentry.setupExpressErrorHandler(app, {
@@ -181,8 +186,7 @@ export function createApp(): Application {
   // Error rate tracking + Slack alerts — after Sentry, before formatters
   app.use(errorAlertMiddleware);
 
-  // Custom error handlers (must be last)
-  app.use(handlePrismaError);
+  // Custom error handler (must be last)
   app.use(handleHttpError);
 
   return app;
