@@ -4,7 +4,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { propertiesApi } from '../../../services/api/endpoints/properties';
 import { reviewsApi } from '../../../services/api/endpoints/reviews';
 import { supportApi } from '../../../services/api/endpoints/support';
 
@@ -15,7 +14,7 @@ interface Review {
   createdAt: string;
   reply?: string | null;
   reviewer?: { firstName: string; lastName: string };
-  // injected by this screen
+  // fourni par l'API /reviews/received
   propertyName?: string;
   propertyId?: string;
 }
@@ -54,24 +53,14 @@ export default function ProReceivedReviewsScreen() {
     if (!silent) setLoading(true);
     else setRefreshing(true);
     try {
-      // Fetch pro's property list, then reviews for each
-      const propsRes = await propertiesApi.getMyListings({ limit: 20 });
-      const properties: Array<{ id: string; name: string }> = (propsRes.data?.data ?? propsRes.data) ?? [];
-
-      // Fetch reviews for each property (up to 10)
-      const reviewResults = await Promise.allSettled(
-        properties.slice(0, 10).map(async (prop) => {
-          const res = await reviewsApi.getForProperty(prop.id, { limit: 50 });
-          const data: Review[] = (res.data?.data ?? res.data) ?? [];
-          return data.map(r => ({ ...r, propertyName: prop.name, propertyId: prop.id }));
-        }),
-      );
-
-      const allReviews = (reviewResults as PromiseFulfilledResult<any>[])
-        .filter(r => r.status === 'fulfilled')
-        .flatMap(r => r.value)
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
+      // Tous les avis publiés reçus sur les annonces du pro, toutes pages confondues
+      const allReviews: Review[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const res = await reviewsApi.listReceived({ page, limit: 100 });
+        const body = (res.data ?? {}) as { reviews?: Review[]; pages?: number };
+        allReviews.push(...(body.reviews ?? []));
+        if (page >= (body.pages ?? 1)) break;
+      }
       setReviews(allReviews);
     } catch {
       // keep stale data

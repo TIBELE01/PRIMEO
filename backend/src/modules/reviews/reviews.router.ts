@@ -7,6 +7,7 @@ import {
   deleteReview,
   getPropertyReviews,
   listMyReviews,
+  listReceivedReviews,
   replyToReview,
   uploadReviewMedia,
   deleteReviewMedia,
@@ -30,6 +31,12 @@ reviewsRouter.use(authenticate);
 
 // Client: manage own reviews (specific paths before :id)
 reviewsRouter.get('/mine', listMyReviews);
+// Professional: all published reviews received on own listings
+reviewsRouter.get(
+  '/received',
+  authorize('professional_hebergement', 'professional_hotel', 'professional_immobilier', 'restaurateur'),
+  listReceivedReviews,
+);
 reviewsRouter.post('/', validate(CreateReviewDto), createReview);
 reviewsRouter.patch('/:id', parseId, validate(UpdateReviewDto), updateReview);
 reviewsRouter.delete('/:id', parseId, deleteReview);

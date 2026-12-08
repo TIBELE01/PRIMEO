@@ -7,6 +7,8 @@ const mockPrisma: Record<string, any> = {
     findUnique: jest.fn(async () => null),
     create: jest.fn(async (a: any) => ({ id: 'r1', ...a.data, author: { id: 'c1', firstName: 'Awa', lastName: 'K' } })),
     aggregate: jest.fn(async () => ({ _avg: { rating: 5 }, _count: 1 })),
+    findMany: jest.fn(async () => []),
+    count: jest.fn(async () => 0),
   },
   property: { update: jest.fn() },
 };
@@ -47,5 +49,19 @@ describe('Avis — règles de création', () => {
     mockPrisma.booking.findUnique.mockResolvedValueOnce(booking());
     mockPrisma.review.findUnique.mockResolvedValueOnce({ id: 'r0' });
     await expect(reviewsService.create('c1', { bookingId: 'b1', rating: 5 } as any)).rejects.toMatchObject({ statusCode: 409 });
+  });
+});
+
+describe('Avis — reçus par le professionnel', () => {
+  it('liste les avis publiés de toutes ses annonces, avec auteur, annonce et réponse', async () => {
+    mockPrisma.review.findMany.mockResolvedValueOnce([
+      { id: 'r1', rating: 5, comment: 'Top', createdAt: new Date(), responseFromProfessional: null,
+        author: { id: 'c1', firstName: 'Awa', lastName: 'K' }, property: { id: 'p1', title: 'Studio' }, media: [] },
+    ]);
+    mockPrisma.review.count.mockResolvedValueOnce(1);
+    const res = await reviewsService.listReceived('o1', {});
+    expect(mockPrisma.review.findMany.mock.calls[0][0].where).toEqual({ status: 'published', property: { ownerId: 'o1' } });
+    expect(res.total).toBe(1);
+    expect(res.reviews[0]).toMatchObject({ reviewer: { firstName: 'Awa' }, propertyId: 'p1', propertyName: 'Studio', reply: null });
   });
 });

@@ -186,6 +186,45 @@ export const reviewsService = {
     };
   },
 
+  /**
+   * Avis publiés reçus sur toutes les annonces d'un professionnel (écran « Avis reçus »),
+   * du plus récent au plus ancien, avec le titre de l'annonce concernée.
+   */
+  async listReceived(ownerId: string, query: { page?: string; limit?: string }) {
+    const page = Math.max(1, parseInt(query.page ?? '1') || 1);
+    const limit = Math.min(Math.max(1, parseInt(query.limit ?? '50') || 50), 100);
+    const where = { status: 'published' as const, property: { ownerId } };
+
+    const [reviews, total] = await Promise.all([
+      prisma.review.findMany({
+        where,
+        include: {
+          author: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+          property: { select: { id: true, title: true } },
+          media: true,
+        },
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.review.count({ where }),
+    ]);
+
+    return {
+      reviews: reviews.map((r) => ({
+        ...r,
+        reviewer: r.author,
+        reply: r.responseFromProfessional ?? null,
+        propertyId: r.property.id,
+        propertyName: r.property.title,
+      })),
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
+    };
+  },
+
   async listMine(authorId: string, query: { page?: string }) {
     const page = parseInt(query.page ?? '1');
     const limit = 20;

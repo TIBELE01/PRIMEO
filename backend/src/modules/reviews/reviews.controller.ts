@@ -47,6 +47,15 @@ export async function listMyReviews(req: Request, res: Response, next: NextFunct
   }
 }
 
+export async function listReceivedReviews(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const result = await reviewsService.listReceived(req.user!.sub, req.query as never);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function replyToReview(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const review = await reviewsService.addOwnerReply(req.params['id']!, req.user!.sub, req.body.reply);
