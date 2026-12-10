@@ -12,7 +12,7 @@ function clientIp(req: Request): string {
 
 export async function handleGeniusPayWebhook(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    // Format officiel Genius Pay (pay.genius.ci/doc) : X-Webhook-Signature + X-Webhook-Timestamp
+    // Format officiel Genius Pay (geniuspay.ci/docs) : X-Webhook-Signature + X-Webhook-Timestamp
     // (+ X-Webhook-Event, X-Webhook-Delivery). X-Genius-Signature : ancien format, toujours accepté.
     const signature = (req.headers['x-webhook-signature'] ?? req.headers['x-genius-signature']) as string | undefined;
     if (!signature) {

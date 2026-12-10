@@ -1,5 +1,5 @@
-// Client API REST Genius Pay — initiation de paiement et requêtes de statut (pay.genius.ci)
-// Doc : https://pay.genius.ci/docs/api
+// Client API REST Genius Pay — initiation de paiement et requêtes de statut (geniuspay.ci)
+// Doc : https://geniuspay.ci/docs/api
 import axios from 'axios';
 import { geniusPayConfig } from '../../../config/genius-pay.config';
 import { env } from '../../../config/env.config';

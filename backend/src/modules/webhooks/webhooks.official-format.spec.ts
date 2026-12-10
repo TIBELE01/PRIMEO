@@ -1,4 +1,4 @@
-// Format officiel Genius Pay (pay.genius.ci/doc) : X-Webhook-Signature =
+// Format officiel Genius Pay (geniuspay.ci/docs) : X-Webhook-Signature =
 // HMAC-SHA256(X-Webhook-Timestamp + "." + payload JSON, secret) — vérification réelle (sans mock HMAC).
 import crypto from 'crypto';
 
