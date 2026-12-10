@@ -726,9 +726,9 @@ export const websiteService = {
     if (rows.length) return rows;
     return [
       { id: 'def-1', title: 'Salaire compétitif', description: 'Rémunération alignée avec le marché tech ivoirien, avec des revues annuelles basées sur la performance.' },
-      { id: 'def-2', title: 'Télétravail flexible', description: 'Mode hybride : 2 jours de télétravail par semaine pour équilibrer vie pro et perso.' },
-      { id: 'def-3', title: 'Formation continue', description: 'Budget formation annuel de 500 000 FCFA par employé pour certifications et conférences.' },
-      { id: 'def-4', title: 'Assurance santé', description: 'Couverture santé complète pour vous et votre famille, incluant médecine générale et dentaire.' },
+      { id: 'def-2', title: 'Télétravail flexible', description: 'Mode hybride avec une organisation du travail flexible, pour équilibrer vie pro et perso.' },
+      { id: 'def-3', title: 'Formation continue', description: 'Budget formation annuel pour vos certifications, formations et conférences.' },
+      { id: 'def-4', title: 'Assurance santé', description: 'Assurance santé.' },
     ];
   },
 
@@ -737,7 +737,7 @@ export const websiteService = {
     if (rows.length) return rows;
     return [
       { id: 'def-1', question: 'Quel est le processus de recrutement ?', answer: 'Notre processus comprend : candidature en ligne, entretien téléphonique (30 min), test technique ou étude de cas, entretien final avec l\'équipe, puis offre sous 5 jours ouvrés.' },
-      { id: 'def-2', question: 'Proposez-vous du télétravail ?', answer: 'Oui, nous proposons un mode hybride avec 2 jours de télétravail par semaine. Pour certains postes, le full remote est possible.' },
+      { id: 'def-2', question: 'Proposez-vous du télétravail ?', answer: 'Oui, nous proposons un mode hybride avec une organisation du travail flexible. Pour certains postes, le full remote est possible.' },
       { id: 'def-3', question: 'Comment soumettre une candidature spontanée ?', answer: 'Utilisez le formulaire en bas de cette page. Nous examinons toutes les candidatures spontanées et revenons vers vous si un profil correspond à nos besoins actuels ou futurs.' },
     ];
   },
