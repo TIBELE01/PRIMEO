@@ -121,6 +121,9 @@ export default function TransactionFeesScreen() {
   const primeoCats = overview.categories.filter((c) => c.bearer === 'primeo');
   const proCats = overview.categories.filter((c) => c.bearer === 'professional');
   const sum = overview.summary;
+  const exampleRate = overview.rates.find((r) => r.code === 'wave') ?? overview.rates[0];
+  const example = simulateFee(10000, exampleRate?.percent ?? 0, exampleRate?.fixedFee ?? 0);
+  const exampleLabel = exampleRate?.label ?? 'Mobile Money';
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -130,6 +133,47 @@ export default function TransactionFeesScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor={BLUE} />}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Pourquoi des frais et où vont-ils ? */}
+        <View style={s.whyCard}>
+          <View style={s.bearerHead}>
+            <View style={[s.bearerIcon, { backgroundColor: `${BLUE}1A` }]}><Ionicons name="help-circle-outline" size={20} color={BLUE} /></View>
+            <Text style={[s.bearerTitle, { color: '#111827' }]}>Pourquoi des frais de transaction ?</Text>
+          </View>
+          <Text style={s.bearerText}>
+            Quand un client paie en ligne par Mobile Money ou par carte, l&apos;argent passe par GeniusPay, notre prestataire de
+            paiement agréé, puis par l&apos;opérateur choisi par le client (Wave, Orange, MTN, Moov, banque…). Chacun facture
+            ce service : c&apos;est ce qu&apos;on appelle les frais de transaction.
+          </Text>
+
+          <Text style={s.whySub}>Où va l&apos;argent d&apos;un paiement de {formatFcfa(example.grossAmount)} par {exampleLabel} ?</Text>
+          <FlowStep icon="person-outline" color="#374151" title="Votre client paie" value={formatFcfa(example.grossAmount)} />
+          <FlowStep icon="swap-horizontal-outline" color="#B11010" title="Frais conservés par GeniusPay et l'opérateur"
+            value={`− ${formatFcfa(example.totalFee)}`} hint="Traitement, sécurisation et acheminement du paiement" />
+          <FlowStep icon="business-outline" color={BLUE} title="Part de Primeo sur ces frais" value={formatFcfa(0)} hint="Primeo ne perçoit rien sur ces frais" />
+          <FlowStep icon="wallet-outline" color={GREEN} title="Vous recevez" value={formatFcfa(example.netAmount)} last />
+
+          <Text style={s.whySub}>À quoi servent ces frais ?</Text>
+          {[
+            'Traiter le paiement en temps réel auprès de l’opérateur Mobile Money ou de la banque du client.',
+            'Sécuriser chaque transaction et protéger contre la fraude.',
+            'Confirmer automatiquement la réservation dès que le paiement est reçu.',
+            'Rendre l’argent disponible pour votre reversement.',
+          ].map((t) => (
+            <View key={t} style={s.whyRow}>
+              <Ionicons name="checkmark-circle" size={16} color={GREEN} style={{ marginTop: 1 }} />
+              <Text style={s.whyText}>{t}</Text>
+            </View>
+          ))}
+
+          <View style={s.whyBanner}>
+            <Ionicons name="shield-checkmark-outline" size={18} color={BLUE} />
+            <Text style={s.whyBannerText}>
+              Les frais de transaction reviennent à GeniusPay et aux opérateurs de paiement, pas à Primeo. Primeo ne les augmente
+              pas et n&apos;en garde aucune partie.
+            </Text>
+          </View>
+        </View>
+
         {/* Cartes de synthèse */}
         <View style={s.statsGrid}>
           <StatCard icon="cash-outline" color={BLUE} label="Montant brut encaissé" value={formatFcfa(sum.grossTotal)}
@@ -168,7 +212,7 @@ export default function TransactionFeesScreen() {
         </View>
         <View style={s.notice}>
           <Ionicons name="information-circle-outline" size={18} color="#374151" />
-          <Text style={s.noticeText}>Ces frais ne sont pas une commission Primeo : ils rémunèrent les opérateurs de paiement et les prestataires techniques.</Text>
+          <Text style={s.noticeText}>Dans les deux cas, ces frais sont versés à GeniusPay et aux opérateurs de paiement. Ils ne constituent pas une commission Primeo.</Text>
         </View>
 
         {/* Grille des tarifs */}
@@ -306,6 +350,26 @@ function StatCard({ icon, color, label, value, hint }: { icon: string; color: st
   );
 }
 
+function FlowStep({ icon, color, title, value, hint, last }: {
+  icon: React.ComponentProps<typeof Ionicons>['name']; color: string; title: string; value: string; hint?: string; last?: boolean;
+}) {
+  return (
+    <View style={s.flowRow}>
+      <View style={s.flowRail}>
+        <View style={[s.flowDot, { backgroundColor: `${color}1A` }]}><Ionicons name={icon} size={16} color={color} /></View>
+        {!last && <View style={s.flowLine} />}
+      </View>
+      <View style={[s.flowBody, last && { paddingBottom: 0 }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.flowTitle}>{title}</Text>
+          {hint ? <Text style={s.flowHint}>{hint}</Text> : null}
+        </View>
+        <Text style={[s.flowValue, { color }]}>{value}</Text>
+      </View>
+    </View>
+  );
+}
+
 function SimRow({ label, value, color, bold }: { label: string; value: string; color?: string; bold?: boolean }) {
   return (
     <View style={s.simRow}>
@@ -339,6 +403,20 @@ const s = StyleSheet.create({
   statValue: { fontSize: 18, fontWeight: '900', color: '#111827', marginTop: 4 },
   statHint: { fontSize: 11, color: '#9CA3AF', marginTop: 2 },
   sectionTitle: { fontSize: 12, fontWeight: '800', color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 22, marginBottom: 10 },
+  whyCard: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 14, ...shadow },
+  whySub: { fontSize: 13.5, fontWeight: '800', color: '#111827', marginTop: 16, marginBottom: 10 },
+  whyRow: { flexDirection: 'row', gap: 8, marginBottom: 7, alignItems: 'flex-start' },
+  whyText: { flex: 1, fontSize: 13, color: '#374151', lineHeight: 19 },
+  whyBanner: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: '#F1F6FE', borderColor: '#C6D8FB', borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 10 },
+  whyBannerText: { flex: 1, fontSize: 13, fontWeight: '600', color: '#0B3C9E', lineHeight: 19 },
+  flowRow: { flexDirection: 'row', gap: 10 },
+  flowRail: { alignItems: 'center', width: 30 },
+  flowDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  flowLine: { flex: 1, width: 2, backgroundColor: '#E5E7EB', marginVertical: 2, minHeight: 10 },
+  flowBody: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingBottom: 12, paddingTop: 5 },
+  flowTitle: { fontSize: 13, fontWeight: '700', color: '#111827' },
+  flowHint: { fontSize: 11.5, color: '#6B7280', marginTop: 2, lineHeight: 16 },
+  flowValue: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
   bearerCard: { borderWidth: 1, borderRadius: 16, padding: 14, marginBottom: 10 },
   bearerHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
   bearerIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

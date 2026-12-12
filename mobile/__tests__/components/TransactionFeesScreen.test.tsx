@@ -61,7 +61,12 @@ describe('<TransactionFeesScreen />', () => {
     expect(hasText(all, 'Frais à votre charge')).toBe(true);
     expect(hasText(all, 'Abonnements')).toBe(true);
     expect(hasText(all, 'Réservations hôtelières')).toBe(true);
-    expect(hasText(all, 'ne sont pas une commission Primeo')).toBe(true);
+    expect(hasText(all, 'ne constituent pas une commission Primeo')).toBe(true);
+    // Explication : pourquoi des frais et où ils vont
+    expect(hasText(all, 'Pourquoi des frais de transaction ?')).toBe(true);
+    expect(hasText(all, "Frais conservés par GeniusPay et l'opérateur")).toBe(true);
+    expect(hasText(all, 'Part de Primeo sur ces frais')).toBe(true);
+    expect(hasText(all, 'reviennent à GeniusPay et aux opérateurs de paiement, pas à Primeo')).toBe(true);
     expect(hasText(all, '2,5 % + 100 FCFA')).toBe(true);
     // Simulateur : valeurs par défaut (10 000, Wave)
     expect(hasText(all, '− 350 FCFA')).toBe(true);
