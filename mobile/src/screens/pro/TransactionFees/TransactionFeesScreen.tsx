@@ -27,6 +27,7 @@ interface HistoryRow {
 }
 
 const BLUE = '#1056E0';
+const QUICK_AMOUNTS = [5000, 10000, 25000, 50000, 100000];
 const AMBER = '#D67309';
 const GREEN = '#469A0E';
 
@@ -92,6 +93,7 @@ export default function TransactionFeesScreen() {
     () => simulateFee(parseAmountInput(amountText), rate?.percent ?? 0, rate?.fixedFee ?? 0),
     [amountText, rate],
   );
+  const feeShare = sim.grossAmount > 0 ? (sim.totalFee / sim.grossAmount) * 100 : 0;
   const catLabel = (code: string) => overview?.categories.find((c) => c.code === code)?.label ?? code;
   const hasUnverified = (overview?.rates ?? []).some((r) => !r.verified);
 
@@ -121,9 +123,6 @@ export default function TransactionFeesScreen() {
   const primeoCats = overview.categories.filter((c) => c.bearer === 'primeo');
   const proCats = overview.categories.filter((c) => c.bearer === 'professional');
   const sum = overview.summary;
-  const exampleRate = overview.rates.find((r) => r.code === 'wave') ?? overview.rates[0];
-  const example = simulateFee(10000, exampleRate?.percent ?? 0, exampleRate?.fixedFee ?? 0);
-  const exampleLabel = exampleRate?.label ?? 'Mobile Money';
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -133,45 +132,13 @@ export default function TransactionFeesScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(true); }} tintColor={BLUE} />}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Pourquoi des frais et où vont-ils ? */}
-        <View style={s.whyCard}>
-          <View style={s.bearerHead}>
-            <View style={[s.bearerIcon, { backgroundColor: `${BLUE}1A` }]}><Ionicons name="help-circle-outline" size={20} color={BLUE} /></View>
-            <Text style={[s.bearerTitle, { color: '#111827' }]}>Pourquoi des frais de transaction ?</Text>
-          </View>
-          <Text style={s.bearerText}>
-            Quand un client paie en ligne par Mobile Money ou par carte, l&apos;argent passe par GeniusPay, notre prestataire de
-            paiement agréé, puis par l&apos;opérateur choisi par le client (Wave, Orange, MTN, Moov, banque…). Chacun facture
-            ce service : c&apos;est ce qu&apos;on appelle les frais de transaction.
+        {/* Destination des frais */}
+        <View style={s.whyBanner}>
+          <View style={s.whyBannerIcon}><Ionicons name="shield-checkmark-outline" size={20} color={BLUE} /></View>
+          <Text style={s.whyBannerText}>
+            Les frais de transaction reviennent à GeniusPay et aux opérateurs de paiement, pas à Primeo. Primeo ne les augmente
+            pas et n&apos;en garde aucune partie.
           </Text>
-
-          <Text style={s.whySub}>Où va l&apos;argent d&apos;un paiement de {formatFcfa(example.grossAmount)} par {exampleLabel} ?</Text>
-          <FlowStep icon="person-outline" color="#374151" title="Votre client paie" value={formatFcfa(example.grossAmount)} />
-          <FlowStep icon="swap-horizontal-outline" color="#B11010" title="Frais conservés par GeniusPay et l'opérateur"
-            value={`− ${formatFcfa(example.totalFee)}`} hint="Traitement, sécurisation et acheminement du paiement" />
-          <FlowStep icon="business-outline" color={BLUE} title="Part de Primeo sur ces frais" value={formatFcfa(0)} hint="Primeo ne perçoit rien sur ces frais" />
-          <FlowStep icon="wallet-outline" color={GREEN} title="Vous recevez" value={formatFcfa(example.netAmount)} last />
-
-          <Text style={s.whySub}>À quoi servent ces frais ?</Text>
-          {[
-            'Traiter le paiement en temps réel auprès de l’opérateur Mobile Money ou de la banque du client.',
-            'Sécuriser chaque transaction et protéger contre la fraude.',
-            'Confirmer automatiquement la réservation dès que le paiement est reçu.',
-            'Rendre l’argent disponible pour votre reversement.',
-          ].map((t) => (
-            <View key={t} style={s.whyRow}>
-              <Ionicons name="checkmark-circle" size={16} color={GREEN} style={{ marginTop: 1 }} />
-              <Text style={s.whyText}>{t}</Text>
-            </View>
-          ))}
-
-          <View style={s.whyBanner}>
-            <Ionicons name="shield-checkmark-outline" size={18} color={BLUE} />
-            <Text style={s.whyBannerText}>
-              Les frais de transaction reviennent à GeniusPay et aux opérateurs de paiement, pas à Primeo. Primeo ne les augmente
-              pas et n&apos;en garde aucune partie.
-            </Text>
-          </View>
         </View>
 
         {/* Cartes de synthèse */}
@@ -240,6 +207,14 @@ export default function TransactionFeesScreen() {
         {/* Simulateur */}
         <Text style={s.sectionTitle}>Simulateur</Text>
         <View style={s.card}>
+          <View style={s.simHead}>
+            <View style={s.simHeadIcon}><Ionicons name="calculator-outline" size={20} color="#fff" /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.simHeadTitle}>Calculez vos frais</Text>
+              <Text style={s.simHeadSub}>Saisissez un montant et choisissez le moyen de paiement du client.</Text>
+            </View>
+          </View>
+
           <Text style={s.inputLabel}>Montant payé par le client</Text>
           <View style={s.inputWrap}>
             <TextInput
@@ -256,10 +231,24 @@ export default function TransactionFeesScreen() {
             />
             <Text style={s.inputSuffix}>FCFA</Text>
           </View>
-          <Text style={[s.inputLabel, { marginTop: 14 }]}>Moyen de paiement</Text>
+          <View style={s.quickRow}>
+            {QUICK_AMOUNTS.map((q) => {
+              const active = parseAmountInput(amountText) === q;
+              return (
+                <Pressable key={q} onPress={() => setAmountText(q.toLocaleString('fr-FR'))}
+                  style={[s.quick, active && s.quickActive]} accessibilityRole="button"
+                  accessibilityLabel={`Montant ${formatFcfa(q)}`}>
+                  <Text style={[s.quickText, active && s.quickTextActive]}>{q.toLocaleString('fr-FR')}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Text style={[s.inputLabel, { marginTop: 16 }]}>Moyen de paiement</Text>
           <View style={s.methods}>
             {overview.rates.map((r) => {
               const active = r.code === rateCode;
+              const card = r.methodType === 'card';
               return (
                 <Pressable
                   key={r.code}
@@ -268,7 +257,12 @@ export default function TransactionFeesScreen() {
                   accessibilityRole="radio"
                   accessibilityState={{ selected: active }}
                 >
+                  <View style={s.methodTop}>
+                    <Ionicons name={card ? 'card-outline' : 'phone-portrait-outline'} size={15} color={active ? BLUE : '#6B7280'} />
+                    {active && <Ionicons name="checkmark-circle" size={16} color={BLUE} />}
+                  </View>
                   <Text style={[s.methodText, active && s.methodTextActive]} numberOfLines={2}>{r.label}</Text>
+                  <Text style={[s.methodRate, active && { color: BLUE }]}>{formatPercent(r.percent)} + {formatFcfa(r.fixedFee)}</Text>
                 </Pressable>
               );
             })}
@@ -279,8 +273,26 @@ export default function TransactionFeesScreen() {
             <SimRow label="Pourcentage appliqué" value={`${formatPercent(sim.percent)} (${formatFcfa(sim.percentPart)})`} />
             <SimRow label="Frais fixe" value={formatFcfa(sim.fixedFee)} />
             <SimRow label="Total des frais" value={`− ${formatFcfa(sim.totalFee)}`} color="#B11010" />
-            <View style={s.simDivider} />
-            <SimRow label="Montant net" value={formatFcfa(sim.netAmount)} bold />
+            {sim.grossAmount > 0 && (
+              <>
+                <View style={s.bar} accessibilityLabel={`Frais : ${feeShare.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % du montant`}>
+                  <View style={[s.barNet, { flex: Math.max(100 - feeShare, 0) }]} />
+                  <View style={[s.barFee, { flex: Math.max(feeShare, 0.5) }]} />
+                </View>
+                <View style={s.barLegend}>
+                  <Text style={s.barLegendText}><Text style={{ color: GREEN }}>●</Text> Pour vous</Text>
+                  <Text style={s.barLegendText}><Text style={{ color: '#E24B4B' }}>●</Text> Frais : {feeShare.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</Text>
+                </View>
+              </>
+            )}
+          </View>
+          <View style={s.netCard}>
+            <View style={s.netIcon}><Ionicons name="wallet-outline" size={20} color="#fff" /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.netLabel}>Vous recevez</Text>
+              <Text style={s.netHint}>Montant net après frais de paiement</Text>
+            </View>
+            <Text style={s.netValue} numberOfLines={1} adjustsFontSizeToFit>{formatFcfa(sim.netAmount)}</Text>
           </View>
           <Text style={s.disclaimer}>{FEES_DISCLAIMER}</Text>
         </View>
@@ -350,26 +362,6 @@ function StatCard({ icon, color, label, value, hint }: { icon: string; color: st
   );
 }
 
-function FlowStep({ icon, color, title, value, hint, last }: {
-  icon: React.ComponentProps<typeof Ionicons>['name']; color: string; title: string; value: string; hint?: string; last?: boolean;
-}) {
-  return (
-    <View style={s.flowRow}>
-      <View style={s.flowRail}>
-        <View style={[s.flowDot, { backgroundColor: `${color}1A` }]}><Ionicons name={icon} size={16} color={color} /></View>
-        {!last && <View style={s.flowLine} />}
-      </View>
-      <View style={[s.flowBody, last && { paddingBottom: 0 }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={s.flowTitle}>{title}</Text>
-          {hint ? <Text style={s.flowHint}>{hint}</Text> : null}
-        </View>
-        <Text style={[s.flowValue, { color }]}>{value}</Text>
-      </View>
-    </View>
-  );
-}
-
 function SimRow({ label, value, color, bold }: { label: string; value: string; color?: string; bold?: boolean }) {
   return (
     <View style={s.simRow}>
@@ -389,7 +381,7 @@ function Cell({ label, value, bold }: { label: string; value: string; bold?: boo
 }
 
 const shadow = {
-  shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1,
+  shadowColor: '#0B2A66', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 5,
 };
 
 const s = StyleSheet.create({
@@ -403,20 +395,9 @@ const s = StyleSheet.create({
   statValue: { fontSize: 18, fontWeight: '900', color: '#111827', marginTop: 4 },
   statHint: { fontSize: 11, color: '#9CA3AF', marginTop: 2 },
   sectionTitle: { fontSize: 12, fontWeight: '800', color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 22, marginBottom: 10 },
-  whyCard: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 14, ...shadow },
-  whySub: { fontSize: 13.5, fontWeight: '800', color: '#111827', marginTop: 16, marginBottom: 10 },
-  whyRow: { flexDirection: 'row', gap: 8, marginBottom: 7, alignItems: 'flex-start' },
-  whyText: { flex: 1, fontSize: 13, color: '#374151', lineHeight: 19 },
-  whyBanner: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: '#F1F6FE', borderColor: '#C6D8FB', borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 10 },
+  whyBanner: { flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: '#F1F6FE', borderColor: '#C6D8FB', borderWidth: 1, borderRadius: 16, padding: 14, marginBottom: 14, ...shadow },
+  whyBannerIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#1056E01A', alignItems: 'center', justifyContent: 'center' },
   whyBannerText: { flex: 1, fontSize: 13, fontWeight: '600', color: '#0B3C9E', lineHeight: 19 },
-  flowRow: { flexDirection: 'row', gap: 10 },
-  flowRail: { alignItems: 'center', width: 30 },
-  flowDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  flowLine: { flex: 1, width: 2, backgroundColor: '#E5E7EB', marginVertical: 2, minHeight: 10 },
-  flowBody: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingBottom: 12, paddingTop: 5 },
-  flowTitle: { fontSize: 13, fontWeight: '700', color: '#111827' },
-  flowHint: { fontSize: 11.5, color: '#6B7280', marginTop: 2, lineHeight: 16 },
-  flowValue: { fontSize: 14, fontWeight: '800', textAlign: 'right' },
   bearerCard: { borderWidth: 1, borderRadius: 16, padding: 14, marginBottom: 10 },
   bearerHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
   bearerIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -440,11 +421,32 @@ const s = StyleSheet.create({
   input: { flex: 1, minWidth: 0, width: '100%', fontSize: 20, fontWeight: '800', color: '#111827', paddingVertical: 10 },
   inputSuffix: { fontSize: 13, fontWeight: '700', color: '#6B7280' },
   methods: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  method: { flexGrow: 1, flexBasis: '45%', minHeight: 52, justifyContent: 'center', borderWidth: 1.5, borderColor: '#E5E7EB', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 10, backgroundColor: '#fff' },
+  method: { flexGrow: 1, flexBasis: '45%', minHeight: 78, borderWidth: 1.5, borderColor: '#E5E7EB', borderRadius: 14, padding: 10, backgroundColor: '#fff', gap: 4 },
+  methodTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  methodRate: { fontSize: 12, fontWeight: '800', color: '#6B7280', marginTop: 'auto' },
   methodActive: { borderColor: BLUE, backgroundColor: '#F1F6FE' },
-  methodText: { fontSize: 12.5, fontWeight: '600', color: '#374151', textAlign: 'center' },
+  methodText: { fontSize: 12.5, fontWeight: '600', color: '#374151' },
   methodTextActive: { color: BLUE, fontWeight: '800' },
-  simBox: { marginTop: 16, backgroundColor: '#F7F9FC', borderRadius: 12, padding: 12 },
+  simBox: { marginTop: 16, backgroundColor: '#F7F9FC', borderRadius: 14, padding: 14 },
+  simHead: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
+  simHeadIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: BLUE, alignItems: 'center', justifyContent: 'center' },
+  simHeadTitle: { fontSize: 16, fontWeight: '800', color: '#111827' },
+  simHeadSub: { fontSize: 12, color: '#6B7280', marginTop: 2, lineHeight: 17 },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  quick: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#D9E1EE', backgroundColor: '#fff' },
+  quickActive: { borderColor: BLUE, backgroundColor: '#F1F6FE' },
+  quickText: { fontSize: 12.5, fontWeight: '700', color: '#4B5563' },
+  quickTextActive: { color: BLUE },
+  bar: { flexDirection: 'row', height: 10, borderRadius: 999, overflow: 'hidden', marginTop: 12, backgroundColor: '#E5E7EB' },
+  barNet: { backgroundColor: GREEN },
+  barFee: { backgroundColor: '#E24B4B' },
+  barLegend: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  barLegendText: { fontSize: 11.5, color: '#6B7280', fontWeight: '600' },
+  netCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, backgroundColor: '#EEF8E6', borderColor: '#BFE3A6', borderWidth: 1, borderRadius: 14, padding: 14 },
+  netIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+  netLabel: { fontSize: 14.5, fontWeight: '800', color: '#2F6B07' },
+  netHint: { fontSize: 11.5, color: '#4B6B33', marginTop: 1 },
+  netValue: { fontSize: 22, fontWeight: '900', color: GREEN, maxWidth: '50%' },
   simRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 5, gap: 10 },
   simLabel: { fontSize: 13, color: '#4B5563' },
   simValue: { fontSize: 13.5, fontWeight: '700', color: '#111827', textAlign: 'right', flexShrink: 1 },
