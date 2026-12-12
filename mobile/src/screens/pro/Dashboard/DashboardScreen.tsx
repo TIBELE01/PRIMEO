@@ -1,4 +1,5 @@
 ﻿import React, { useState, useCallback, useEffect } from 'react';
+import { useLiveStatsRefresh } from '../../../hooks/useLiveStatsRefresh';
 import {
   View, Text, ScrollView, StyleSheet, RefreshControl,
   ActivityIndicator, TouchableOpacity, Dimensions,
@@ -166,6 +167,8 @@ export default function DashboardScreen({ navigation }: any) {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  // Mise à jour automatique : retour sur l'écran + signal temps réel de l'API
+  useLiveStatsRefresh(() => load(true));
 
   const now = new Date();
 
@@ -194,7 +197,9 @@ export default function DashboardScreen({ navigation }: any) {
   const occupancyRate      = stats?.occupancyRate30d ?? propStats?.occupancyRate ?? 0;
   const netRevenue         = stats?.netRevenueMois ?? stats?.netRevenue ?? 0;
   const avgRating          = propStats?.averageRating ?? stats?.averageRating ?? 0;
-  const subscriptionDaysLeft = stats?.subscriptionDaysLeft ?? propStats?.subscriptionDaysLeft ?? 99;
+  // null = aucun abonnement actif connu : pas d'alerte (plus de valeur fictive par défaut)
+  const subscriptionDaysLeft: number | null = stats?.subscriptionDaysLeft ?? propStats?.subscriptionDaysLeft ?? null;
+  const subscriptionExpiring = subscriptionDaysLeft !== null && subscriptionDaysLeft < 30;
   const listingsToUpdate   = Math.max(0, (propStats?.total ?? 0) - (propStats?.published ?? 0));
   const totalProperties    = propStats?.total ?? 0;
   const publishedProperties = propStats?.published ?? 0;
@@ -243,7 +248,7 @@ export default function DashboardScreen({ navigation }: any) {
 
         <View style={styles.body}>
           {/* Alerts */}
-          {(pendingCount > 0 || subscriptionDaysLeft < 30 || listingsToUpdate > 0) && (
+          {(pendingCount > 0 || subscriptionExpiring || listingsToUpdate > 0) && (
             <View style={styles.section}>
               {pendingCount > 0 && (
                 <AlertCard
@@ -253,7 +258,7 @@ export default function DashboardScreen({ navigation }: any) {
                   onAction={() => navigation.navigate('Bookings')}
                 />
               )}
-              {subscriptionDaysLeft < 30 && (
+              {subscriptionExpiring && subscriptionDaysLeft !== null && (
                 <AlertCard
                   type="boost_expiring"
                   message={`Abonnement expire dans ${subscriptionDaysLeft} jour${subscriptionDaysLeft !== 1 ? 's' : ''}`}

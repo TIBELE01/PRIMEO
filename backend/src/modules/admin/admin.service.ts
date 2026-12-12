@@ -84,6 +84,88 @@ function pageParams(query: ListQueryBase, def = 20, max = 100): { page: number; 
   };
 }
 
+// Statistiques complémentaires du tableau de bord admin.
+// Définitions partagées avec les espaces pros (voir analytics.service) :
+//   • professionnels = comptes hébergement + hôtel + immobilier + restaurateur
+//   • demandes de visite = réservations « interest_expressed » (immobilier)
+//   • commissions = part Primeo des réservations confirmées/terminées
+async function adminExtraStats() {
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+  const [usersByRole, propsByType, propsByStatus, counters, ratings, views, resolvedDisputes] = await Promise.all([
+    prisma.user.groupBy({ by: ['accountType'], _count: { _all: true } }),
+    prisma.property.groupBy({ by: ['propertyType'], _count: { _all: true } }),
+    prisma.property.groupBy({ by: ['status'], _count: { _all: true } }),
+    prisma.$queryRaw<Array<{
+      visit_requests: bigint; bookings_month: bigint; converted: bigint;
+      commissions_month: bigint; commissions_total: bigint;
+      tx_total: bigint; tx_success: bigint; tx_failed: bigint; revenue_total: bigint;
+    }>>`
+      SELECT
+        (SELECT COUNT(*) FROM bookings WHERE status = 'interest_expressed')::bigint AS visit_requests,
+        (SELECT COUNT(*) FROM bookings WHERE "createdAt" >= ${monthStart})::bigint AS bookings_month,
+        (SELECT COUNT(*) FROM bookings WHERE status IN ('confirmed', 'completed'))::bigint AS converted,
+        (SELECT COALESCE(SUM("commissionAmount"), 0) FROM bookings
+          WHERE status IN ('confirmed', 'completed') AND "createdAt" >= ${monthStart})::bigint AS commissions_month,
+        (SELECT COALESCE(SUM("commissionAmount"), 0) FROM bookings
+          WHERE status IN ('confirmed', 'completed'))::bigint AS commissions_total,
+        (SELECT COUNT(*) FROM transactions)::bigint AS tx_total,
+        (SELECT COUNT(*) FROM transactions WHERE status = 'success')::bigint AS tx_success,
+        (SELECT COUNT(*) FROM transactions WHERE status = 'failed')::bigint AS tx_failed,
+        (SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE status = 'success')::bigint AS revenue_total`,
+    prisma.review.groupBy({ by: ['rating'], where: { status: 'published' }, _count: { _all: true } }),
+    prisma.property.aggregate({ _sum: { viewsCount: true } }),
+    prisma.dispute.count({
+      where: {
+        status: { in: ['resolved_refund_full', 'resolved_refund_partial', 'resolved_no_refund', 'closed'] },
+        resolvedAt: { gte: monthStart },
+      },
+    }),
+  ]);
+
+  const roleCount = (r: string) => usersByRole.find((u) => u.accountType === r)?._count._all ?? 0;
+  const proRoles = ['professional_hebergement', 'professional_hotel', 'professional_immobilier', 'restaurateur'];
+  const c = counters[0];
+  const ratingsDistribution: Record<string, number> = { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 };
+  let ratingSum = 0;
+  let ratingCount = 0;
+  for (const r of ratings) {
+    ratingsDistribution[String(r.rating)] = r._count._all;
+    ratingSum += r.rating * r._count._all;
+    ratingCount += r._count._all;
+  }
+  const totalViews = views._sum.viewsCount ?? 0;
+  const converted = Number(c?.converted ?? 0);
+  const statusCount = (st: string) => propsByStatus.find((p) => p.status === st)?._count._all ?? 0;
+
+  return {
+    usersByRole: Object.fromEntries(usersByRole.map((u) => [u.accountType, u._count._all])),
+    totalClients: roleCount('client'),
+    totalProfessionals: proRoles.reduce((s, r) => s + roleCount(r), 0),
+    totalOwners: roleCount('professional_hebergement') + roleCount('professional_hotel'),
+    totalRealEstateAgents: roleCount('professional_immobilier'),
+    totalRestaurateurs: roleCount('restaurateur'),
+    totalAdmins: roleCount('admin'),
+    propertiesByType: Object.fromEntries(propsByType.map((p) => [p.propertyType, p._count._all])),
+    propertiesByStatus: Object.fromEntries(propsByStatus.map((p) => [p.status, p._count._all])),
+    availableProperties: statusCount('active'),
+    archivedProperties: statusCount('archived'),
+    visitRequests: Number(c?.visit_requests ?? 0),
+    bookingsThisMonth: Number(c?.bookings_month ?? 0),
+    commissionsThisMonth: Number(c?.commissions_month ?? 0),
+    totalCommissions: Number(c?.commissions_total ?? 0),
+    totalTransactions: Number(c?.tx_total ?? 0),
+    successfulTransactions: Number(c?.tx_success ?? 0),
+    failedTransactions: Number(c?.tx_failed ?? 0),
+    allTimeRevenue: Number(c?.revenue_total ?? 0),
+    ratingsDistribution,
+    avgRating: ratingCount > 0 ? Math.round((ratingSum / ratingCount) * 10) / 10 : null,
+    reviewsCount: ratingCount,
+    conversionRate: totalViews > 0 ? Math.min(100, Math.round((converted / totalViews) * 1000) / 10) : 0,
+    resolvedDisputes,
+    generatedAt: new Date().toISOString(),
+  };
+}
+
 export const adminService = {
   // ── Dashboard ──────────────────────────────────────────────────────────────
 
@@ -108,6 +190,7 @@ export const adminService = {
       bookingsTrend,
       revenueTrend,
       bookingsByCity,
+      extra,
     ] = await Promise.all([
       prisma.user.count(),
       prisma.property.count(),
@@ -190,6 +273,9 @@ export const adminService = {
         ORDER BY count DESC
         LIMIT 10
       `,
+
+      // Compléments (une seule passe SQL par table, aucune valeur simulée)
+      adminExtraStats(),
     ]);
 
     const totalRevenue = revenueRows.reduce((acc, r) => acc + Number(r.total), 0);
@@ -199,6 +285,7 @@ export const adminService = {
     }, {});
 
     return {
+      ...extra,
       totalUsers,
       totalProperties,
       pendingProperties,
@@ -207,7 +294,9 @@ export const adminService = {
       totalBookings,
       openDisputes,
       newUsersEvolution: newUsersThisWeek.map((r) => ({ day: r.day, count: Number(r.count) })),
+      // Encaissements réussis du mois en cours (toutes sources)
       totalRevenue,
+      revenueThisMonth: totalRevenue,
       revenueBySource,
       topProperties,
       avgCommissionRate: parseFloat(avgCommission[0]?.avg ?? '0') || 0,

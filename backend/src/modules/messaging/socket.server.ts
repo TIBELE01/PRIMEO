@@ -12,11 +12,13 @@ import { env } from '../../config/env.config';
 import { prisma } from '../../database/prisma.service';
 import { getAccountBlock } from '../../common/utils/account-status';
 import { isTwoFactorEnforced, isSessionVerified } from '../../common/utils/two-factor';
+import { setStatsEmitter, ADMIN_STATS_ROOM } from '../../common/realtime/stats-events';
 
 // Augment socket.data with typed fields
 interface SocketData {
   userId: string;
   role: string;
+  isAdmin: boolean;
 }
 
 type ChatSocket = Socket<
@@ -74,6 +76,7 @@ export function initSocketServer(httpServer: HttpServer): typeof io {
   }
 
   const chat = io.of('/chat');
+  setStatsEmitter(chat as unknown as Parameters<typeof setStatsEmitter>[0]);
 
   // ── JWT authentication middleware (Supabase) ──────────────────────────────
   chat.use(async (socket: ChatSocket, next) => {
@@ -87,7 +90,7 @@ export function initSocketServer(httpServer: HttpServer): typeof io {
       // ne peut pas ouvrir de connexion temps réel.
       const dbUser = await prisma.user.findUnique({
         where: { id: user.id },
-        select: { status: true, suspendedByAdmin: true },
+        select: { status: true, suspendedByAdmin: true, accountType: true },
       });
       if (!dbUser) return next(new Error('Compte introuvable'));
       const block = getAccountBlock(dbUser);
@@ -98,6 +101,8 @@ export function initSocketServer(httpServer: HttpServer): typeof io {
 
       socket.data.userId = user.id;
       socket.data.role = (user.app_metadata?.role as string) ?? 'client';
+      // Le rôle admin est lu en base (source de vérité), pas dans le jeton.
+      socket.data.isAdmin = dbUser.accountType === 'admin';
       next();
     } catch {
       next(new Error('Token invalide ou expiré'));
@@ -111,6 +116,8 @@ export function initSocketServer(httpServer: HttpServer): typeof io {
 
     // Join personal room for push-style events (orders, notifications)
     socket.join(`user:${userId}`);
+    // Salle réservée aux administrateurs : signal de rafraîchissement des statistiques
+    if (socket.data.isAdmin) socket.join(ADMIN_STATS_ROOM);
 
     // ── join_room ─────────────────────────────────────────────────────────
     socket.on('join_room', async (bookingId: string) => {

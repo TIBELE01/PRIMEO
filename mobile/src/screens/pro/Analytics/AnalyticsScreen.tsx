@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect, useCallback } from 'react';
+import { useLiveStatsRefresh } from '../../../hooks/useLiveStatsRefresh';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import {
   View,
@@ -295,6 +296,11 @@ export default function AnalyticsScreen() {
     const timer = setInterval(() => fetchStats(period, 'silent'), AUTO_REFRESH_MS);
     return () => clearInterval(timer);
   }, [isFocused, isLocked, isLoadingPlan, period, fetchStats]);
+
+  // Signal temps réel de l'API (réservation, annonce, avis modifiés) → relecture immédiate
+  useLiveStatsRefresh(() => {
+    if (!isLocked && !isLoadingPlan) fetchStats(period, 'silent');
+  });
 
   if (isLoadingPlan) {
     return (

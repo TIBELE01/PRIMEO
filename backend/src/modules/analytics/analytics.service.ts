@@ -11,6 +11,39 @@ import { logger } from '../../common/utils/logger';
 
 const MARKET_REPORT_PRICE_FCFA = 10_000;
 
+// Taux d'occupation d'un professionnel sur les `days` derniers jours.
+// Biens pris en compte : annonces actives à la nuitée ou à la réservation
+// (résidence, hôtel, restaurant). Un bien est « occupé » un jour donné s'il a une
+// réservation confirmée ou terminée couvrant ce jour (restaurant : jour même).
+async function ownerOccupancy(ownerId: string, days: number) {
+  const rows = await prisma.$queryRaw<Array<{ day: Date; occupied: bigint; total: bigint }>>`
+    WITH props AS (
+      SELECT id FROM properties
+      WHERE "ownerId" = ${ownerId} AND status = 'active'
+        AND "propertyType" IN ('residence', 'hotel', 'restaurant')
+    ),
+    days AS (
+      SELECT generate_series(CURRENT_DATE - (${days}::int - 1), CURRENT_DATE, interval '1 day')::date AS day
+    )
+    SELECT d.day,
+           (SELECT COUNT(DISTINCT b."propertyId") FROM bookings b
+             WHERE b."propertyId" IN (SELECT id FROM props)
+               AND b.status IN ('confirmed', 'completed')
+               AND b."startDate" <= d.day
+               AND (b."endDate" > d.day OR (b."endDate" = b."startDate" AND b."startDate" = d.day))
+           )::bigint AS occupied,
+           (SELECT COUNT(*) FROM props)::bigint AS total
+    FROM days d
+    ORDER BY d.day ASC`;
+  const pctOf = (o: number, t: number) => (t > 0 ? Math.round((o / t) * 1000) / 10 : 0);
+  const occupied = rows.reduce((s, r) => s + Number(r.occupied), 0);
+  const capacity = rows.reduce((s, r) => s + Number(r.total), 0);
+  return {
+    rate: pctOf(occupied, capacity),
+    lastDays: (n: number) => rows.slice(-n).map((r) => pctOf(Number(r.occupied), Number(r.total))),
+  };
+}
+
 export const MARKET_REPORT_TYPES: Record<MarketReportType, { label: string; description: string }> = {
   price_trends: {
     label: 'Tendances des prix',
@@ -141,40 +174,131 @@ export const analyticsService = {
   },
 
   // ── Professional property stats (basic — all plans) ────────────────────────
+  //
+  // Toutes les valeurs sont lues en base à chaque appel (aucune valeur par défaut
+  // inventée) : une valeur inconnue est renvoyée à `null`, jamais à un chiffre fictif.
 
   async getPropertyStats(ownerId: string) {
-    const [total, published, boosted] = await Promise.all([
+    const [total, published, boosted, viewsAgg, ratingRows, subscription, occupancy] = await Promise.all([
       prisma.property.count({ where: { ownerId } }),
       prisma.property.count({ where: { ownerId, status: 'active' } }),
-      prisma.property.count({ where: { ownerId, isBoosted: true } }),
+      prisma.property.count({ where: { ownerId, isBoosted: true, boostExpiresAt: { gt: new Date() } } }),
+      prisma.property.aggregate({ where: { ownerId }, _sum: { viewsCount: true } }),
+      prisma.$queryRaw<Array<{ avg: number | null; count: bigint }>>`
+        SELECT AVG(r.rating)::float AS avg, COUNT(r.id)::bigint AS count
+        FROM reviews r
+        JOIN properties p ON p.id = r."propertyId"
+        WHERE p."ownerId" = ${ownerId} AND r.status = 'published'`,
+      prisma.subscription.findUnique({
+        where: { userId: ownerId },
+        select: { status: true, nextBillingDate: true, endDate: true },
+      }),
+      ownerOccupancy(ownerId, 30),
     ]);
-    return { total, published, boosted };
+
+    const avg = ratingRows[0]?.avg;
+    const subEnd = subscription && subscription.status === 'active'
+      ? (subscription.endDate ?? subscription.nextBillingDate)
+      : null;
+
+    return {
+      total,
+      published,
+      boosted,
+      totalViews: viewsAgg._sum.viewsCount ?? 0,
+      averageRating: avg == null ? null : Math.round(avg * 10) / 10,
+      reviewCount: Number(ratingRows[0]?.count ?? 0),
+      occupancyRate: occupancy.rate,
+      subscriptionDaysLeft: subEnd
+        ? Math.max(0, Math.ceil((subEnd.getTime() - Date.now()) / 86_400_000))
+        : null,
+    };
   },
 
   // ── Professional booking stats (basic — all plans) ─────────────────────────
+  //
+  // Définitions (identiques dans l'admin et l'application) :
+  //   • en attente  = pending_payment + interest_expressed (demandes de visite incluses)
+  //   • à venir     = confirmed avec date de début >= aujourd'hui
+  //   • terminées   = completed ; annulées = cancelled_by_client + cancelled_by_professional
+  //   • revenu net  = montant total − commission Primeo, réservations confirmées/terminées
+  //   • conversion  = réservations confirmées/terminées ÷ vues cumulées (plafonnée à 100 %)
 
   async getBookingStats(userId: string, query: { period?: string }) {
-    const days = Math.min(parseInt(query.period ?? '30'), 365);
+    const parsed = parseInt(query.period ?? '30', 10);
+    const days = Math.min(Number.isFinite(parsed) && parsed > 0 ? parsed : 30, 365);
     const from = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 11, 1));
 
-    const bookings = await prisma.booking.findMany({
-      where: { property: { ownerId: userId }, createdAt: { gte: from } },
-      select: { status: true, totalAmount: true, commissionAmount: true, createdAt: true },
-    });
+    const [periodRows, counters, monthly, views, occupancy] = await Promise.all([
+      prisma.booking.groupBy({
+        by: ['status'],
+        where: { property: { ownerId: userId }, createdAt: { gte: from } },
+        _count: { _all: true },
+        _sum: { totalAmount: true, commissionAmount: true },
+      }),
+      prisma.$queryRaw<Array<{
+        pending: bigint; upcoming: bigint; completed: bigint; cancelled: bigint;
+        visit_requests: bigint; converted: bigint;
+      }>>`
+        SELECT
+          COUNT(*) FILTER (WHERE b.status IN ('pending_payment', 'interest_expressed'))::bigint AS pending,
+          COUNT(*) FILTER (WHERE b.status = 'confirmed' AND b."startDate" >= CURRENT_DATE)::bigint AS upcoming,
+          COUNT(*) FILTER (WHERE b.status = 'completed')::bigint AS completed,
+          COUNT(*) FILTER (WHERE b.status IN ('cancelled_by_client', 'cancelled_by_professional'))::bigint AS cancelled,
+          COUNT(*) FILTER (WHERE b.status = 'interest_expressed')::bigint AS visit_requests,
+          COUNT(*) FILTER (WHERE b.status IN ('confirmed', 'completed'))::bigint AS converted
+        FROM bookings b
+        JOIN properties p ON p.id = b."propertyId"
+        WHERE p."ownerId" = ${userId}`,
+      prisma.$queryRaw<Array<{ month: string; net: bigint }>>`
+        SELECT TO_CHAR(b."createdAt", 'YYYY-MM') AS month,
+               COALESCE(SUM(b."totalAmount" - b."commissionAmount"), 0)::bigint AS net
+        FROM bookings b
+        JOIN properties p ON p.id = b."propertyId"
+        WHERE p."ownerId" = ${userId}
+          AND b.status IN ('confirmed', 'completed')
+          AND b."createdAt" >= ${monthStart}
+        GROUP BY 1`,
+      prisma.property.aggregate({ where: { ownerId: userId }, _sum: { viewsCount: true } }),
+      ownerOccupancy(userId, 30),
+    ]);
 
-    const byStatus = bookings.reduce<Record<string, { count: number; revenue: number }>>((acc, b) => {
-      if (!acc[b.status]) acc[b.status] = { count: 0, revenue: 0 };
-      acc[b.status].count++;
-      acc[b.status].revenue += b.totalAmount;
+    const byStatus = periodRows.reduce<Record<string, { count: number; revenue: number }>>((acc, r) => {
+      acc[r.status] = { count: r._count._all, revenue: r._sum.totalAmount ?? 0 };
       return acc;
     }, {});
 
+    // 12 mois glissants, du plus ancien au mois en cours (mois sans activité = 0)
+    const netByMonth = new Map(monthly.map((m) => [m.month, Number(m.net)]));
+    const revenueByMonth = Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + i, 1));
+      return netByMonth.get(d.toISOString().slice(0, 7)) ?? 0;
+    });
+
+    const c = counters[0];
+    const totalViews = views._sum.viewsCount ?? 0;
+    const converted = Number(c?.converted ?? 0);
+
     return {
       period: `${days}d`,
-      totalBookings: bookings.length,
-      totalRevenue: bookings.reduce((s, b) => s + b.totalAmount, 0),
-      totalCommissions: bookings.reduce((s, b) => s + b.commissionAmount, 0),
+      totalBookings: periodRows.reduce((s, r) => s + r._count._all, 0),
+      totalRevenue: periodRows.reduce((s, r) => s + (r._sum.totalAmount ?? 0), 0),
+      totalCommissions: periodRows.reduce((s, r) => s + (r._sum.commissionAmount ?? 0), 0),
       byStatus,
+      pending: Number(c?.pending ?? 0),
+      upcoming: Number(c?.upcoming ?? 0),
+      completed: Number(c?.completed ?? 0),
+      cancelled: Number(c?.cancelled ?? 0),
+      visitRequests: Number(c?.visit_requests ?? 0),
+      revenueByMonth,
+      netRevenueMois: revenueByMonth[11],
+      netRevenue: revenueByMonth[11],
+      occupancyByDay: occupancy.lastDays(7),
+      occupancyRate30d: occupancy.rate,
+      totalViews,
+      conversionRate: totalViews > 0 ? Math.min(100, Math.round((converted / totalViews) * 1000) / 10) : 0,
+      generatedAt: new Date().toISOString(),
     };
   },
 

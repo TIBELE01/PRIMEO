@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useLiveStats } from '@/hooks/useLiveStats';
 import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, ComposedChart,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -53,6 +54,7 @@ const PROPERTY_TYPE_LABELS: Record<string, string> = {
 const ROLE_LABELS: Record<string, string> = {
   client: 'Clients',
   professional_hebergement: 'Hébergement',
+  professional_hotel: 'Hôtel',
   professional_immobilier: 'Immobilier',
   restaurateur: 'Restaurateur',
   admin: 'Admin',
@@ -142,14 +144,18 @@ export default function AnalyticsPage() {
   const { data: stats, isLoading, refetch, isFetching } = useQuery<any>({
     queryKey: ['admin-dashboard'],
     queryFn: analyticsService.getDashboardStats,
+    // Secours si le temps réel est coupé ; le signal stats:changed rafraîchit immédiatement.
     refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
   });
 
   const { data: advanced } = useQuery<any>({
     queryKey: ['admin-dashboard-advanced'],
     queryFn: analyticsService.getAdvancedStats,
     refetchInterval: 120_000,
+    refetchOnWindowFocus: true,
   });
+  useLiveStats();
 
   const handleExportAll = async () => {
     if (!stats) return;
@@ -190,10 +196,16 @@ export default function AnalyticsPage() {
     .map(([status, count]) => ({ name: STATUS_LABELS[status] ?? status, value: Number(count) }));
 
   // Combined trend: bookings + revenue per month
-  const combinedTrend = (stats?.bookingsTrend ?? []).map((b: any, i: number) => {
-    const rev = (stats?.revenueTrend ?? [])[i];
-    return { month: b.month, bookings: b.count, revenue: rev?.amount ?? 0 };
-  });
+  // Fusion par mois (et non par position) : un mois sans réservation ou sans
+  // encaissement ne décale plus les deux séries.
+  const combinedTrend = Array.from(new Set<string>([
+    ...(stats?.bookingsTrend ?? []).map((b: any) => b.month),
+    ...(stats?.revenueTrend ?? []).map((r: any) => r.month),
+  ])).sort().map((month) => ({
+    month,
+    bookings: Number((stats?.bookingsTrend ?? []).find((b: any) => b.month === month)?.count ?? 0),
+    revenue: Number((stats?.revenueTrend ?? []).find((r: any) => r.month === month)?.amount ?? 0),
+  }));
 
   const newUsersTotal = (stats?.newUsersEvolution ?? []).reduce((s: number, r: any) => s + r.count, 0);
 

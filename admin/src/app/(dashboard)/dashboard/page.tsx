@@ -5,7 +5,11 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { PageSpinner } from '@/components/ui/Spinner';
 import { formatAmount, formatDate } from '@/lib/utils';
-import { Users, Building2, Calendar, TrendingUp, AlertTriangle, CreditCard, Star, Activity } from 'lucide-react';
+import {
+  Users, Building2, Calendar, TrendingUp, AlertTriangle, CreditCard, Star, Activity,
+  Briefcase, Home, CheckCircle2, Eye, Receipt, Percent, RefreshCw,
+} from 'lucide-react';
+import { useLiveStats } from '@/hooks/useLiveStats';
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
@@ -20,22 +24,46 @@ const BOOKING_STATUS_LABELS: Record<string, string> = {
 };
 
 export default function DashboardPage() {
-  const { data: stats, isLoading, isError } = useQuery<any>({
-    queryKey: ['dashboard-stats'],
+  const { data: stats, isLoading, isError, dataUpdatedAt, refetch, isFetching } = useQuery<any>({
+    // Même clé que la page Analytique : un seul appel, des chiffres identiques partout.
+    queryKey: ['admin-dashboard'],
     queryFn: analyticsService.getDashboardStats,
     retry: 1,
+    // Secours si le temps réel est indisponible ; le signal stats:changed rafraîchit aussitôt.
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
   });
+  useLiveStats();
+
+  // Sans données (erreur API), on affiche « — » et non un faux zéro.
+  const hasData = !!stats;
+  const n = (v: unknown) => (hasData ? Number(v ?? 0).toLocaleString('fr-FR') : '—');
+  const money = (v: unknown) => (hasData ? formatAmount(Number(v ?? 0)) : '—');
 
   const kpis = [
-    { label: 'Utilisateurs totaux',   value: (stats?.totalUsers ?? 0).toLocaleString('fr-FR'),  icon: Users,         color: 'text-blue-600',    bg: 'bg-blue-50' },
-    { label: 'Propriétés actives',    value: (stats?.activeProperties ?? 0).toLocaleString('fr-FR'), icon: Building2, color: 'text-green-600',  bg: 'bg-green-50' },
-    { label: 'Réservations ce mois',  value: (stats?.bookingsThisMonth ?? stats?.totalBookings ?? 0).toLocaleString('fr-FR'), icon: Calendar, color: 'text-purple-600', bg: 'bg-purple-50' },
-    { label: 'Revenus (FCFA)',         value: formatAmount(stats?.revenueThisMonth ?? stats?.totalRevenue ?? 0), icon: CreditCard, color: 'text-yellow-600', bg: 'bg-yellow-50' },
-    { label: 'Litiges ouverts',        value: stats?.openDisputes ?? 0,     icon: AlertTriangle, color: 'text-red-600',     bg: 'bg-red-50' },
-    { label: 'Taux de conversion',     value: `${stats?.conversionRate ?? 0}%`, icon: TrendingUp, color: 'text-primary-600', bg: 'bg-primary-50' },
-    { label: 'Note moyenne',           value: stats?.avgRating ? `★ ${Number(stats.avgRating).toFixed(1)}` : '—', icon: Star, color: 'text-yellow-500', bg: 'bg-yellow-50' },
-    { label: 'Activité (7j)',          value: (stats?.newUsersEvolution ?? []).reduce((s: number, r: any) => s + r.count, 0) + ' inscriptions', icon: Activity, color: 'text-indigo-600', bg: 'bg-indigo-50' },
+    { label: 'Utilisateurs totaux', value: n(stats?.totalUsers), sub: hasData ? `${n(stats?.totalClients)} clients` : null, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50' },
+    { label: 'Professionnels', value: n(stats?.totalProfessionals), sub: hasData ? `${n(stats?.totalOwners)} hébergeurs · ${n(stats?.totalRestaurateurs)} restaurateurs` : null, icon: Briefcase, color: 'text-cyan-700', bg: 'bg-cyan-50' },
+    { label: 'Agents immobiliers', value: n(stats?.totalRealEstateAgents), sub: null, icon: Home, color: 'text-teal-700', bg: 'bg-teal-50' },
+    { label: 'Propriétés totales', value: n(stats?.totalProperties), sub: hasData ? `${n(stats?.pendingProperties)} en attente de validation` : null, icon: Building2, color: 'text-green-600', bg: 'bg-green-50' },
+    { label: 'Propriétés disponibles', value: n(stats?.availableProperties ?? stats?.activeProperties), sub: hasData ? `${n(stats?.archivedProperties)} archivées` : null, icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+    { label: 'Réservations', value: n(stats?.totalBookings), sub: hasData ? `${n(stats?.bookingsThisMonth)} ce mois` : null, icon: Calendar, color: 'text-purple-600', bg: 'bg-purple-50' },
+    { label: 'Demandes de visite', value: n(stats?.visitRequests), sub: null, icon: Eye, color: 'text-violet-600', bg: 'bg-violet-50' },
+    { label: 'Transactions', value: n(stats?.totalTransactions), sub: hasData ? `${n(stats?.successfulTransactions)} réussies · ${n(stats?.failedTransactions)} échouées` : null, icon: Receipt, color: 'text-slate-700', bg: 'bg-slate-100' },
+    { label: 'Encaissements du mois (FCFA)', value: money(stats?.revenueThisMonth ?? stats?.totalRevenue), sub: null, icon: CreditCard, color: 'text-yellow-600', bg: 'bg-yellow-50' },
+    { label: 'Commissions du mois (FCFA)', value: money(stats?.commissionsThisMonth), sub: hasData ? `${money(stats?.totalCommissions)} au total` : null, icon: Percent, color: 'text-orange-600', bg: 'bg-orange-50' },
+    { label: 'Litiges ouverts', value: n(stats?.openDisputes), sub: null, icon: AlertTriangle, color: 'text-red-600', bg: 'bg-red-50' },
+    { label: 'Note moyenne', value: hasData && typeof stats?.avgRating === 'number' ? `★ ${Number(stats.avgRating).toFixed(1)}` : '—', sub: hasData ? `${n(stats?.reviewsCount)} avis publiés` : null, icon: Star, color: 'text-yellow-500', bg: 'bg-yellow-50' },
+    { label: 'Taux de conversion', value: hasData ? `${Number(stats?.conversionRate ?? 0).toLocaleString('fr-FR')} %` : '—', sub: hasData ? 'réservations confirmées / vues' : null, icon: TrendingUp, color: 'text-primary-600', bg: 'bg-primary-50' },
+    { label: 'Inscriptions (7 j)', value: hasData ? (stats?.newUsersEvolution ?? []).reduce((s: number, r: any) => s + Number(r.count), 0).toLocaleString('fr-FR') : '—', sub: null, icon: Activity, color: 'text-indigo-600', bg: 'bg-indigo-50' },
   ];
+
+  // Alertes construites à partir des compteurs réels (rien n'est simulé)
+  const alerts = !hasData ? [] : [
+    stats.pendingKyc > 0 && { level: 'warn', message: `${stats.pendingKyc} dossier(s) KYC en attente de vérification` },
+    stats.pendingProperties > 0 && { level: 'info', message: `${stats.pendingProperties} annonce(s) en attente de modération` },
+    stats.openDisputes > 0 && { level: 'error', message: `${stats.openDisputes} litige(s) ouvert(s)` },
+    stats.failedTransactions > 0 && { level: 'warn', message: `${stats.failedTransactions} transaction(s) échouée(s) au total` },
+  ].filter(Boolean) as Array<{ level: string; message: string }>;
 
   // Bookings by status for pie chart
   const bookingStatusPie = Object.entries(stats?.bookingsByStatus ?? {})
@@ -46,21 +74,40 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Tableau de bord</h1>
-        <p className="text-sm text-gray-500">Dernière mise à jour : {formatDate(new Date().toISOString())}</p>
-        {isError && <p className="text-xs text-amber-600 mt-1">⚠ Impossible de charger les données en temps réel. Vérifiez la connexion à l'API.</p>}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Tableau de bord</h1>
+          <p className="text-sm text-gray-500">
+            {dataUpdatedAt ? `Données à jour au ${formatDate(new Date(dataUpdatedAt).toISOString())}` : 'Données indisponibles'}
+            {' · mise à jour automatique'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          disabled={isFetching}
+          className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+        >
+          <RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} /> Actualiser
+        </button>
       </div>
+
+      {isError && (
+        <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Impossible de charger les statistiques. Vérifiez la connexion à l&apos;API puis cliquez sur « Actualiser ».
+        </div>
+      )}
 
       {/* KPI Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map(({ label, value, icon: Icon, color, bg }) => (
+        {kpis.map(({ label, value, sub, icon: Icon, color, bg }) => (
           <Card key={label}>
             <div className="flex items-center gap-3">
               <div className={`p-2.5 rounded-lg shrink-0 ${bg}`}><Icon size={20} className={color} /></div>
               <div className="min-w-0">
                 <p className="text-xs text-gray-500 truncate">{label}</p>
                 <p className="text-xl font-bold text-gray-900 truncate">{value}</p>
+                {sub && <p className="text-[11px] text-gray-400 truncate">{sub}</p>}
               </div>
             </div>
           </Card>
@@ -123,20 +170,19 @@ export default function DashboardPage() {
 
         {/* Alerts */}
         <Card>
-          <CardHeader><CardTitle>Alertes récentes</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Points d&apos;attention</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {(stats?.recentAlerts ?? []).map((alert: { id: string; message: string; level: string; createdAt: string }, i: number) => (
+              {alerts.map((alert, i) => (
                 <div key={i} className="flex items-start gap-3 text-sm">
                   <Badge variant={alert.level === 'error' ? 'danger' : alert.level === 'warn' ? 'warning' : 'info'}>
                     {alert.level}
                   </Badge>
                   <span className="text-gray-700 flex-1">{alert.message}</span>
-                  <span className="text-gray-400 text-xs shrink-0">{formatDate(alert.createdAt)}</span>
                 </div>
               ))}
-              {(!stats?.recentAlerts || stats.recentAlerts.length === 0) && (
-                <p className="text-gray-400 text-sm">Aucune alerte récente</p>
+              {alerts.length === 0 && (
+                <p className="text-gray-400 text-sm">{hasData ? 'Aucune alerte' : '—'}</p>
               )}
             </div>
           </CardContent>

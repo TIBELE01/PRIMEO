@@ -1,4 +1,5 @@
 ﻿import React, { useState, useCallback, useEffect } from 'react';
+import { useLiveStatsRefresh } from '../../../hooks/useLiveStatsRefresh';
 import {
   View, Text, ScrollView, StyleSheet, RefreshControl,
   ActivityIndicator, TouchableOpacity, Dimensions,
@@ -117,6 +118,8 @@ export default function RestaurantDashboardScreen({ navigation }: any) {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  // Mise à jour automatique : retour sur l'écran + signal temps réel de l'API
+  useLiveStatsRefresh(() => load(true));
 
   if (isLoading) {
     return (

@@ -1,4 +1,5 @@
 ﻿import React, { useEffect, useState, useCallback } from 'react';
+import { useLiveStatsRefresh } from '../../hooks/useLiveStatsRefresh';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   ActivityIndicator, RefreshControl,
@@ -124,6 +125,9 @@ export default function AdminDashboardScreen() {
       if (silent) setRefreshing(false); else setLoading(false);
     }
   }, []);
+
+  // Mise à jour automatique : retour sur l'écran + signal temps réel de l'API
+  useLiveStatsRefresh(() => load(true));
 
   const loadAdvanced = useCallback(async () => {
     setAdvLoading(true);
