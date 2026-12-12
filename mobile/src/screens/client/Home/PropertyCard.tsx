@@ -66,8 +66,8 @@ export function PropertyCard({ property, onPress, style, onFavorite, isFavorite 
 
           {/* Badge pills — top left */}
           <View style={styles.badges}>
-            {/* « Premium » uniquement pour une annonce dont le boost est en cours */}
-            {property.isBoosted && (
+            {/* Badge lié à la formule du professionnel (Entreprise → Premium), pas au boost */}
+            {property.badgeType === 'premium' && (
               <View style={[styles.badge, styles.bPremium]} accessibilityLabel="Annonce Premium">
                 <Text style={styles.badgeTxt}>★ Premium</Text>
               </View>

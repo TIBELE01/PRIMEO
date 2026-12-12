@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
+import { isPublicationLimitError, showPublicationLimitAlert } from '../../../utils/publicationLimit';
 import { propertiesApi } from '../../../services/api/endpoints/properties';
 import { subscriptionsApi } from '../../../services/api/endpoints/subscriptions';
 import { availabilitiesApi } from '../../../services/api/endpoints/availabilities';
@@ -1517,6 +1518,10 @@ export default function AddPropertyScreen({ navigation, route }: any) {
       // 403 de formule (vidéo / visite 3D non incluses) : message dédié, pas « limite d'annonces »
       if (status === 403 && /réservée|formule/i.test(apiErr) && !/limite|maximum|publication/i.test(apiErr)) {
         showFeedback(false, 'Formule requise', `${apiErr}\n\nMettez à niveau votre abonnement pour utiliser ce type de média.`, () => navigation.navigate('Subscriptions'));
+        return;
+      }
+      if (isPublicationLimitError(e)) {
+        showPublicationLimitAlert(navigation);
         return;
       }
       if (status === 403) {

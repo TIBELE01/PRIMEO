@@ -35,7 +35,7 @@ const DEFAULT_SOLUTIONS = [
 
 const DEFAULT_PRODUCTS = [
   { id: 'default-1', title: 'Shooting Photo', description: 'Photos haute définition et panoramiques 360° pour sublimer vos biens et attirer plus de réservations.', imageUrl: 'https://res.cloudinary.com/dlnnxvepd/image/upload/f_auto,q_auto,c_fill,w_640,h_400/v1782433592/primeo/Website/products/shooting-photo.jpg', badge: null, link: '/produits/#shooting-photo', sortOrder: 0 },
-  { id: 'default-2', title: 'PrimeoPay', description: 'Paiement en ligne sécurisé : Mobile Money (Orange, MTN, Wave, Moov) et carte bancaire. Les gains des professionnels leur sont versés sur demande, à partir de 1 000 FCFA.', imageUrl: 'https://res.cloudinary.com/dlnnxvepd/image/upload/f_auto,q_auto,c_fill,w_640,h_400/v1782433599/primeo/Website/products/primeopay.jpg', badge: 'Sécurisé', link: '/produits/#primeopay', sortOrder: 1 },
+  { id: 'default-2', title: 'PrimeoPay', description: 'Paiement en ligne sécurisé : Mobile Money (Orange, MTN, Wave, Moov) et carte bancaire. Versement des gains aux professionnels.', imageUrl: 'https://res.cloudinary.com/dlnnxvepd/image/upload/f_auto,q_auto,c_fill,w_640,h_400/v1782433599/primeo/Website/products/primeopay.jpg', badge: 'Sécurisé', link: '/produits/#primeopay', sortOrder: 1 },
   { id: 'default-3', title: 'Formation', description: 'Formations en ligne pour optimiser vos annonces, gérer vos réservations et développer votre activité.', imageUrl: 'https://res.cloudinary.com/dlnnxvepd/image/upload/f_auto,q_auto,c_fill,w_640,h_400/v1782433604/primeo/Website/products/formation.jpg', badge: null, link: '/produits/#formation', sortOrder: 2 },
 ];
 
@@ -65,7 +65,6 @@ const DEFAULT_SOLUTIONS_BLOCS = [
       { icon: '💳', text: 'Paiement intégral, acompte ou sur place' },
       { icon: '🔭', text: 'Visite 3D avant réservation, sur les annonces qui la proposent' },
       { icon: '📱', text: 'Application mobile intuitive' },
-      { icon: '🛡️', text: 'Garantie remboursement en cas de litige' },
     ],
     ctaLabel: 'Explorer les hébergements', ctaUrl: '/telechargement/', sortOrder: 0, active: true,
   },
@@ -101,10 +100,9 @@ const DEFAULT_SOLUTIONS_BLOCS = [
     subtitle: 'Publiez et gérez vos offres immobilières',
     description: "Que vous soyez agent, promoteur ou particulier, Primeo vous permet de publier vos annonces de vente et de location avec photos HD, visite 3D (formule Entreprise) et outils de suivi de prospects.",
     features: [
-      { icon: '🏠', text: "Jusqu'à 3, 10 ou 40 annonces selon la formule (Starter, Business, Entreprise)" },
+      { icon: '🏠', text: "Annonces vente et location illimitées" },
       { icon: '📷', text: 'Photos HD et visite 3D (formule Entreprise)' },
       { icon: '👥', text: 'Suivi des prospects et des demandes' },
-      { icon: '📝', text: 'Signature électronique des contrats' },
       { icon: '🌍', text: 'Visibilité nationale et internationale' },
     ],
     ctaLabel: 'Publier une annonce', ctaUrl: '/telechargement/', sortOrder: 3, active: true,

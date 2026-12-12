@@ -14,8 +14,7 @@
         { "icon": "🏅", "text": "Hébergements vérifiés et notés" },
         { "icon": "💳", "text": "Paiement intégral, acompte ou sur place" },
         { "icon": "🔭", "text": "Visite 3D avant réservation, sur les annonces qui la proposent" },
-        { "icon": "📱", "text": "Application mobile intuitive" },
-        { "icon": "🛡️", "text": "Garantie remboursement en cas de litige" }
+        { "icon": "📱", "text": "Application mobile intuitive" }
       ],
       "ctaLabel": "Explorer les hébergements",
       "ctaUrl": "/telechargement/"
@@ -57,10 +56,9 @@
       "subtitle": "Publiez et gérez vos offres immobilières",
       "description": "Que vous soyez agent, promoteur ou particulier, Primeo vous permet de publier vos annonces de vente et de location avec photos HD, visite 3D (formule Entreprise) et outils de suivi de prospects.",
       "features": [
-        { "icon": "🏠", "text": "Jusqu'à 3, 10 ou 40 annonces selon la formule (Starter, Business, Entreprise)" },
+        { "icon": "🏠", "text": "Annonces vente et location illimitées" },
         { "icon": "📷", "text": "Photos HD et visite 3D (formule Entreprise)" },
         { "icon": "👥", "text": "Suivi des prospects et des demandes" },
-        { "icon": "📝", "text": "Signature électronique des contrats" },
         { "icon": "🌍", "text": "Visibilité nationale et internationale" }
       ],
       "ctaLabel": "Publier une annonce",

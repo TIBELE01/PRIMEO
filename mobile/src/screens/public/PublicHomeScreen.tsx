@@ -147,7 +147,7 @@ export function PublicHomeScreen() {
     { icon: '📍', label: 'Villes couvertes',   value: displayStats.cities },
     { icon: '📅', label: 'Réservations',        value: displayStats.reservations },
     { icon: '👥', label: 'Clients inscrits',  value: displayStats.clients },
-  ].filter(card => Number(card.value) > 0);
+  ];
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -187,7 +187,7 @@ export function PublicHomeScreen() {
           )}
         </View>
 
-        {/* ── Primeo en chiffres (masqué tant qu'aucune donnée réelle) ── */}
+        {/* ── Primeo en chiffres ── */}
         {statCards.length > 0 && (
         <View style={s.statsSection}>
           <SectionTitle text="Primeo en chiffres" />

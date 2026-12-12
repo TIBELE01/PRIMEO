@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { isPublicationLimitError, showPublicationLimitAlert } from '../../../utils/publicationLimit';
 import { propertiesApi } from '../../../services/api/endpoints/properties';
 import { useProTheme } from '../../../hooks/useProTheme';
 import { ConfirmModal } from '../../../components/ui/ConfirmModal';
@@ -75,6 +76,7 @@ export default function PropertyManagementScreen({ navigation, route }: any) {
       }
       await load();
     } catch (e: any) {
+      if (isPublicationLimitError(e)) { showPublicationLimitAlert(navigation); return; }
       const msg = e?.response?.data?.error ?? e?.response?.data?.message ?? e?.message ?? 'Une erreur est survenue';
       setErrorMsg(msg);
     } finally {

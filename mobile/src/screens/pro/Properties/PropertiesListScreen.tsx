@@ -5,6 +5,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { propertiesApi } from '../../../services/api/endpoints/properties';
+import { isPublicationLimitError, showPublicationLimitAlert } from '../../../utils/publicationLimit';
 import { subscriptionsApi } from '../../../services/api/endpoints/subscriptions';
 import { useProTheme } from '../../../hooks/useProTheme';
 import { statusStyle } from './propertyStatus';
@@ -98,6 +99,7 @@ export default function PropertiesListScreen({ navigation }: any) {
               await load(true);
               if (copy?.id) navigation.navigate('PropertyManagement', { propertyId: copy.id });
             } catch (e: any) {
+              if (isPublicationLimitError(e)) { showPublicationLimitAlert(navigation); return; }
               Alert.alert('Erreur', e?.response?.data?.error ?? 'Duplication impossible.');
             }
           },
@@ -120,15 +122,10 @@ export default function PropertiesListScreen({ navigation }: any) {
       const limit = Number(info?.effectiveLimit);
       const used = Number(info?.usedPublications);
       if (Number.isFinite(limit) && Number.isFinite(used) && used >= limit) {
-        Alert.alert(
-          'Limite de publications atteinte',
+        showPublicationLimitAlert(
+          navigation,
           `Vous utilisez ${used} publication${used > 1 ? 's' : ''} sur ${limit} incluse${limit > 1 ? 's' : ''} dans votre formule. `
-            + 'Pour publier une nouvelle annonce, passez à une formule supérieure ou achetez une publication supplémentaire (500 FCFA/mois).',
-          [
-            { text: 'Annuler', style: 'cancel' },
-            { text: 'Acheter une publication', onPress: () => navigation.navigate('ExtraSlots') },
-            { text: 'Changer de formule', onPress: () => navigation.navigate('Subscriptions') },
-          ],
+            + 'Pour publier une nouvelle annonce, achetez une publication supplémentaire (500 FCFA/mois) ou passez à une formule supérieure.',
         );
         return;
       }

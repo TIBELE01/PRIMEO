@@ -447,7 +447,7 @@
   "section": "primeopay",
   "tag": "li",
   "type": "text",
-  "default": "Versement des gains aux professionnels sur demande, à partir de 1 000 FCFA"
+  "default": "Versement des gains aux professionnels"
  },
  {
   "key": "produits.primeopay.li5",
