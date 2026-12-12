@@ -66,6 +66,7 @@ describe('<TransactionFeesScreen />', () => {
     expect(hasText(all, 'Pourquoi des frais de transaction ?')).toBe(false);
     expect(hasText(all, 'Vous recevez')).toBe(true);
     expect(hasText(all, 'Calculez vos frais')).toBe(true);
+    expect(hasText(all, 'Montant brut encaissé')).toBe(false);
     expect(hasText(all, 'reviennent à GeniusPay et aux opérateurs de paiement, pas à Primeo')).toBe(true);
     expect(hasText(all, '2,5 % + 100 FCFA')).toBe(true);
     // Simulateur : valeurs par défaut (10 000, Wave)

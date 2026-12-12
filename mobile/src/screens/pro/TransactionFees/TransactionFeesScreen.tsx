@@ -122,7 +122,6 @@ export default function TransactionFeesScreen() {
 
   const primeoCats = overview.categories.filter((c) => c.bearer === 'primeo');
   const proCats = overview.categories.filter((c) => c.bearer === 'professional');
-  const sum = overview.summary;
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -139,16 +138,6 @@ export default function TransactionFeesScreen() {
             Les frais de transaction reviennent à GeniusPay et aux opérateurs de paiement, pas à Primeo. Primeo ne les augmente
             pas et n&apos;en garde aucune partie.
           </Text>
-        </View>
-
-        {/* Cartes de synthèse */}
-        <View style={s.statsGrid}>
-          <StatCard icon="cash-outline" color={BLUE} label="Montant brut encaissé" value={formatFcfa(sum.grossTotal)}
-            hint={`${sum.bookingsCount} réservation${sum.bookingsCount > 1 ? 's' : ''} payée${sum.bookingsCount > 1 ? 's' : ''} en ligne`} />
-          <StatCard icon="receipt-outline" color={AMBER} label="Frais à votre charge" value={formatFcfa(sum.feesTotal)} hint="Frais de paiement des réservations" />
-          <StatCard icon="wallet-outline" color={GREEN} label="Montant net" value={formatFcfa(sum.netTotal)} hint="Brut − frais de paiement" />
-          <StatCard icon="shield-checkmark-outline" color={BLUE} label="Frais pris en charge par Primeo" value={formatFcfa(sum.primeoAbsorbedFees)}
-            hint={`Sur vos ${sum.primeoPurchasesCount} achat${sum.primeoPurchasesCount > 1 ? 's' : ''} Primeo`} />
         </View>
 
         {/* Qui paie les frais ? */}
@@ -351,17 +340,6 @@ export default function TransactionFeesScreen() {
   );
 }
 
-function StatCard({ icon, color, label, value, hint }: { icon: string; color: string; label: string; value: string; hint: string }) {
-  return (
-    <View style={s.stat}>
-      <View style={[s.statIcon, { backgroundColor: `${color}1A` }]}><Ionicons name={icon as any} size={18} color={color} /></View>
-      <Text style={s.statLabel} numberOfLines={2}>{label}</Text>
-      <Text style={s.statValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-      <Text style={s.statHint} numberOfLines={2}>{hint}</Text>
-    </View>
-  );
-}
-
 function SimRow({ label, value, color, bold }: { label: string; value: string; color?: string; bold?: boolean }) {
   return (
     <View style={s.simRow}>
@@ -388,12 +366,6 @@ const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F4F6FB' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10, padding: 24 },
   content: { padding: 16, paddingBottom: 40, width: '100%', maxWidth: 760, alignSelf: 'center' },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  stat: { flexGrow: 1, flexBasis: '46%', backgroundColor: '#fff', borderRadius: 16, padding: 14, ...shadow },
-  statIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  statLabel: { fontSize: 12, color: '#6B7280', fontWeight: '600' },
-  statValue: { fontSize: 18, fontWeight: '900', color: '#111827', marginTop: 4 },
-  statHint: { fontSize: 11, color: '#9CA3AF', marginTop: 2 },
   sectionTitle: { fontSize: 12, fontWeight: '800', color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 22, marginBottom: 10 },
   whyBanner: { flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: '#F1F6FE', borderColor: '#C6D8FB', borderWidth: 1, borderRadius: 16, padding: 14, marginBottom: 14, ...shadow },
   whyBannerIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#1056E01A', alignItems: 'center', justifyContent: 'center' },
