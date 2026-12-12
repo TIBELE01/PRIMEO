@@ -96,7 +96,7 @@ async function processExpiredBooking(booking: {
         // Paiement finalement reçu — on confirme la réservation
         const fullTx = await prisma.transaction.findUnique({ where: { id: tx.id } });
         if (fullTx) {
-          await processSuccessfulPayment(fullTx, gpStatus.amount ?? fullTx.amount);
+          await processSuccessfulPayment(fullTx, gpStatus.amount || fullTx.amount, undefined, gpStatus.feeInfo);
           logger.info(`Expiration paiements : booking=${booking.id} CONFIRMÉ (paiement retrouvé)`);
         }
         return;

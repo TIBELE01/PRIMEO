@@ -30,6 +30,7 @@ import RateClientScreen          from '../screens/pro/Bookings/RateClientScreen'
 import SubscriptionsScreen       from '../screens/pro/Subscriptions/SubscriptionsScreen';
 import BoostsScreen              from '../screens/pro/Boosts/BoostsScreen';
 import PayoutsScreen             from '../screens/pro/Payouts/PayoutsScreen';
+import TransactionFeesScreen     from '../screens/pro/TransactionFees/TransactionFeesScreen';
 import ExtraSlotsScreen          from '../screens/pro/Subscriptions/ExtraSlotsScreen';
 import AnalyticsScreen           from '../screens/pro/Analytics/AnalyticsScreen';
 import { ExportsScreen }         from '../screens/pro/Exports/ExportsScreen';
@@ -183,6 +184,7 @@ function lodgingScreens(labels: {
     { name: 'ExtraSlots',          component: ExtraSlotsScreen,          title: 'Publications suppl.', headerShown: false },
     { name: 'Boosts',              component: BoostsScreen,              title: 'Boosts' },
     { name: 'Payouts',             component: PayoutsScreen,             title: 'Reversements',     headerShown: false },
+    { name: 'TransactionFees',     component: TransactionFeesScreen,     title: 'Frais de transaction', headerShown: false },
     { name: 'Referral',            component: sc(ReferralScreen),        title: 'Parrainage',       headerShown: false },
     { name: 'Analytics',           component: AnalyticsScreen,           title: 'Statistiques',     headerShown: false },
     { name: 'DataExports',         component: ExportsScreen,             title: 'Exporter mes données', headerShown: false },
@@ -262,6 +264,7 @@ const restaurantScreens: ScreenDef[] = [
   { name: 'Analytics',           component: AnalyticsScreen,           title: 'Statistiques',    headerShown: false },
   { name: 'Boosts',              component: BoostsScreen,              title: 'Boosts' },
   { name: 'Payouts',             component: PayoutsScreen,             title: 'Reversements',     headerShown: false },
+  { name: 'TransactionFees',     component: TransactionFeesScreen,     title: 'Frais de transaction', headerShown: false },
   { name: 'Referral',            component: sc(ReferralScreen),        title: 'Parrainage',       headerShown: false },
   { name: 'ReceivedReviews',     component: ProReceivedReviewsScreen,  title: 'Avis reçus' },
   { name: 'DataExports',         component: ExportsScreen,             title: 'Exporter mes données', headerShown: false },

@@ -2,9 +2,13 @@
 //
 // Un reversement crédite le portefeuille du professionnel pour une réservation
 // confirmée payée en ligne (full_online ou ten_percent_online), du montant NET
-// après déduction des frais Genius Pay. Le taux de frais est configurable via
-// platform_config['genius_pay_fee_percent'] (défaut 0 % — le professionnel reçoit
-// alors l'intégralité de la part payée en ligne). Chaque opération est tracée
+// après déduction des frais de transaction lorsqu'ils sont à la charge du professionnel.
+// Les frais retenus sont ceux figés sur la transaction de paiement au moment de sa
+// validation (frais réels Genius Pay, ou grille selon le moyen de paiement utilisé —
+// voir module transaction-fees). Pour un paiement antérieur à ce mécanisme (sans
+// instantané), l'ancien taux global platform_config['genius_pay_fee_percent'] s'applique
+// (défaut 0 %). Les frais ne sont jamais déduits deux fois : un seul reversement par
+// réservation (contrainte d'unicité), et le montant payé par le client est inchangé. Chaque opération est tracée
 // dans la table `payouts` (une ligne par réservation → idempotence) et reflétée
 // par une transaction `payout_to_professional` dans le journal financier.
 import { Prisma } from '@prisma/client';
@@ -22,6 +26,45 @@ async function getGeniusPayFeePercent(): Promise<number> {
   const n = typeof raw === 'number' ? raw : typeof raw === 'string' ? parseFloat(raw) : 0;
   return Number.isFinite(n) && n >= 0 && n < 100 ? n : 0;
 }
+
+type FeeTx = {
+  processingFeeAt: Date | null;
+  processingFee: number | null;
+  processingFeePercent: Prisma.Decimal | null;
+  processingFeeFixed: number | null;
+  processingMethod: string | null;
+  processingFeeSource: string | null;
+  feeBearer: 'primeo' | 'professional' | null;
+};
+
+/**
+ * Frais à déduire du reversement d'une réservation.
+ * Instantané présent → frais figés (0 si Primeo les prend en charge pour cette catégorie).
+ * Sinon → ancien taux global (paiements antérieurs au mécanisme).
+ */
+export function payoutFeeFor(gross: number, txs: FeeTx[], legacyPercent: number): {
+  fee: number; percent: number; fixed: number; method: string | null; source: string;
+} {
+  const snap = txs.filter((t) => t.processingFeeAt !== null);
+  if (snap.length > 0) {
+    const proTxs = snap.filter((t) => t.feeBearer === 'professional');
+    const fee = Math.min(gross, proTxs.reduce((sum, t) => sum + (t.processingFee ?? 0), 0));
+    const first = snap[0]!;
+    return {
+      fee,
+      percent: first.processingFeePercent === null ? 0 : Number(first.processingFeePercent),
+      fixed: first.processingFeeFixed ?? 0,
+      method: first.processingMethod,
+      source: proTxs.length === 0 ? 'primeo' : (first.processingFeeSource ?? 'grille'),
+    };
+  }
+  return { fee: Math.round((gross * legacyPercent) / 100), percent: legacyPercent, fixed: 0, method: null, source: 'legacy' };
+}
+
+const FEE_TX_SELECT = {
+  processingFeeAt: true, processingFee: true, processingFeePercent: true, processingFeeFixed: true,
+  processingMethod: true, processingFeeSource: true, feeBearer: true,
+} as const;
 
 function isUniqueViolation(err: unknown): boolean {
   return err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
@@ -52,6 +95,10 @@ export const payoutsService = {
         id: true,
         onlinePaidAmount: true,
         property: { select: { ownerId: true, title: true } },
+        transactions: {
+          where: { type: 'client_payment', status: 'success', geniusPayTransactionId: { not: null } },
+          select: FEE_TX_SELECT,
+        },
       },
       take: BATCH_LIMIT,
     });
@@ -63,7 +110,8 @@ export const payoutsService = {
     for (const b of bookings) {
       const ownerId = b.property.ownerId;
       const gross = b.onlinePaidAmount;
-      const fee = Math.round((gross * feePercent) / 100);
+      const applied = payoutFeeFor(gross, (b.transactions ?? []) as FeeTx[], feePercent);
+      const fee = applied.fee;
       const net = gross - fee;
       if (net <= 0) continue;
 
@@ -77,9 +125,12 @@ export const payoutsService = {
               grossAmount: gross,
               feeAmount: fee,
               netAmount: net,
-              feePercent: new Prisma.Decimal(feePercent),
+              feePercent: new Prisma.Decimal(applied.percent),
+              feeFixed: applied.fixed,
+              feeMethod: applied.method,
+              feeSource: applied.source,
               status: 'completed',
-              notes: `Reversement auto — en ligne ${gross} FCFA, frais GP ${fee} FCFA (${feePercent} %), net ${net} FCFA`,
+              notes: `Reversement auto — en ligne ${gross} FCFA, frais de transaction ${fee} FCFA (${applied.source}), net ${net} FCFA`,
             },
           });
 
@@ -113,7 +164,7 @@ export const payoutsService = {
     }
 
     if (processed > 0 || errors > 0) {
-      logger.info(`Reversements pros : ${processed} traités (${totalNet} FCFA), ${errors} échec(s), frais ${feePercent} %`);
+      logger.info(`Reversements pros : ${processed} traités (${totalNet} FCFA), ${errors} échec(s)`);
     }
     return { processed, totalNet, errors };
   },
@@ -164,11 +215,17 @@ export const payoutsService = {
           none: { type: 'refund', status: 'success' },
         },
       },
-      select: { onlinePaidAmount: true },
+      select: {
+        onlinePaidAmount: true,
+        transactions: {
+          where: { type: 'client_payment', status: 'success', geniusPayTransactionId: { not: null } },
+          select: FEE_TX_SELECT,
+        },
+      },
     });
     const feePercent = await getGeniusPayFeePercent();
     const pendingNet = pending.reduce((s, b) => {
-      const fee = Math.round((b.onlinePaidAmount * feePercent) / 100);
+      const { fee } = payoutFeeFor(b.onlinePaidAmount, (b.transactions ?? []) as FeeTx[], feePercent);
       return s + (b.onlinePaidAmount - fee);
     }, 0);
 

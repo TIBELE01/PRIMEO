@@ -51,6 +51,14 @@ export async function recoverPendingTransactions(): Promise<void> {
           reference,
           amount: status.amount,
           recovered: true,
+          // Frais réels et moyen de paiement relus auprès de Genius Pay
+          ...(status.feeInfo ? {
+            fees: status.feeInfo.fees,
+            net_amount: status.feeInfo.netAmount,
+            payment_method: status.feeInfo.paymentMethod,
+            provider: status.feeInfo.provider,
+            gateway: status.feeInfo.gateway,
+          } : {}),
         });
       } else if (
         status.status === 'failed' ||

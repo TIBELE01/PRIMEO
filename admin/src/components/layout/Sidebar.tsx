@@ -8,7 +8,7 @@ import type { AdminRole } from '@/types/user';
 import {
   LayoutDashboard, Users, Building2, Calendar, AlertTriangle,
   Settings, FileText, LifeBuoy, BarChart3, ChevronLeft, ChevronRight, Globe, ShieldCheck, CreditCard,
-  UtensilsCrossed, Megaphone, Banknote,
+  UtensilsCrossed, Megaphone, Banknote, Receipt,
 } from 'lucide-react';
 
 interface NavItem {
@@ -31,6 +31,7 @@ const nav: NavItem[] = [
   { href: '/disputes',       icon: AlertTriangle,   label: 'Litiges',         roles: ['super_admin', 'moderateur'], badgeKey: 'openDisputes' },
   { href: '/subscriptions',  icon: CreditCard,      label: 'Abonnements',     roles: ['super_admin', 'moderateur'] },
   { href: '/withdrawals',   icon: Banknote,        label: 'Versements',      roles: ['super_admin', 'moderateur'] },
+  { href: '/transaction-fees', icon: Receipt,      label: 'Frais de transaction', roles: ['super_admin', 'analyste'] },
   { href: '/analytics',     icon: BarChart3,       label: 'Analytiques',     roles: ALL_ROLES },
   { href: '/communication', icon: Megaphone,      label: 'Communication',   roles: ['super_admin'] },
   { href: '/configuration', icon: Settings,        label: 'Configuration',   roles: ['super_admin'] },

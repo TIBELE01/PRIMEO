@@ -70,6 +70,11 @@ import {
 } from './admin.controller';
 import { getAllFlags, upsertFlag, deleteFlag } from '../feature-flags/feature-flags.controller';
 import { listAdminAccounts, createAdminAccount, updateAdminAccount } from './admin-accounts.controller';
+import {
+  adminGetFeeOverview, adminGetFeeTransactions, adminGetFeeHistory,
+  adminCreateFeeRate, adminUpdateFeeRate, adminUpdateFeeCategory,
+  CreateFeeRateDto, UpdateFeeRateDto, UpdateFeeCategoryDto,
+} from '../transaction-fees/transaction-fees.controller';
 import { getMonitoringDashboard } from './monitoring.controller';
 import { adminGetSectorFlags, adminUpdateSectorFlags } from '../sectors/sectors.router';
 import { communicationsRouter } from '../communications/communications.router';
@@ -188,6 +193,14 @@ adminRouter.put('/config/features', adminUpdateSectorFlags);
 
 adminRouter.get('/config', getAllConfig);
 adminRouter.patch('/config', validate(UpsertConfigDto), upsertConfig);
+
+// ── Frais de transaction (lecture : administrateurs ; modification : Super Admin) ──
+adminRouter.get('/transaction-fees', adminGetFeeOverview);
+adminRouter.get('/transaction-fees/transactions', adminGetFeeTransactions);
+adminRouter.get('/transaction-fees/history', adminGetFeeHistory);
+adminRouter.post('/transaction-fees/rates', validate(CreateFeeRateDto), adminCreateFeeRate);
+adminRouter.patch('/transaction-fees/rates/:id', validate(UpdateFeeRateDto), adminUpdateFeeRate);
+adminRouter.patch('/transaction-fees/categories/:code', validate(UpdateFeeCategoryDto), adminUpdateFeeCategory);
 
 // ── Audit logs ─────────────────────────────────────────────────────────────────
 adminRouter.get('/audit-logs', listAuditLogs);

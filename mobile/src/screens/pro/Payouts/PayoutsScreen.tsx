@@ -2,8 +2,9 @@
 // récompenses de parrainage et autres crédits.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, FlatList, StyleSheet, ActivityIndicator, RefreshControl,
+  View, Text, FlatList, StyleSheet, ActivityIndicator, RefreshControl, Pressable,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { walletApi } from '../../../services/api/endpoints/wallet';
@@ -61,6 +62,7 @@ export default function PayoutsScreen() {
   const [wallet, setWallet] = useState<WalletData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const navigation = useNavigation<any>();
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -125,6 +127,11 @@ export default function PayoutsScreen() {
         ListHeaderComponent={
           <>
             <PayoutSection balance={wallet?.balance ?? 0} onChanged={() => load(true)} />
+            <Pressable style={s.feesLink} onPress={() => navigation.navigate('TransactionFees')} accessibilityRole="button">
+              <Ionicons name="receipt-outline" size={18} color="#1056E0" />
+              <Text style={s.feesLinkText}>Frais de transaction : tarifs, simulateur et détail par paiement</Text>
+              <Ionicons name="chevron-forward" size={16} color="#9CA3AF" />
+            </Pressable>
             {(wallet?.transactions.length ?? 0) > 0
               ? <Text style={s.listHeader}>Historique des transactions</Text>
               : null}
@@ -182,6 +189,11 @@ const s = StyleSheet.create({
   balanceStatsRow: { flexDirection: 'row', marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.2)' },
   balanceStat: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   balanceStatText: { fontSize: 12, color: 'rgba(255,255,255,0.8)', fontWeight: '600' },
+  feesLink: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 14,
+    padding: 14, marginBottom: 14, borderWidth: 1, borderColor: '#E3EBFB',
+  },
+  feesLinkText: { flex: 1, fontSize: 13, fontWeight: '700', color: '#1F2937' },
   listHeader: { fontSize: 12, fontWeight: '700', color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 10 },
   row: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff',

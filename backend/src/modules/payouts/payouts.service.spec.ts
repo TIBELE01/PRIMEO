@@ -100,3 +100,37 @@ describe('runDailyPayouts — filtre d\'éligibilité', () => {
     expect(where.transactions.none).toEqual({ type: 'refund', status: 'success' });
   });
 });
+
+describe('runDailyPayouts — frais de transaction figés sur le paiement', () => {
+  const snap = (over: Record<string, unknown> = {}) => ({
+    processingFeeAt: new Date(), processingFee: 350, processingFeePercent: 2.5, processingFeeFixed: 100,
+    processingMethod: 'wave', processingFeeSource: 'geniuspay', feeBearer: 'professional', ...over,
+  });
+
+  it('réservation (frais à la charge du pro) : net = brut − frais réels, ancien taux global ignoré', async () => {
+    mockPrisma.platformConfig.findUnique.mockResolvedValue({ value: 10 }); // ancien taux : ne doit pas s'appliquer
+    mockPrisma.booking.findMany.mockResolvedValue([{ ...booking('bk-1', 10000), transactions: [snap()] }]);
+    const res = await payoutsService.runDailyPayouts();
+    expect(res).toMatchObject({ processed: 1, totalNet: 9650 });
+    expect(walletService.credit).toHaveBeenCalledWith(OWNER, 9650, expect.anything());
+    expect(mockPrisma.payout.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ grossAmount: 10000, feeAmount: 350, netAmount: 9650, feeFixed: 100, feeMethod: 'wave', feeSource: 'geniuspay' }),
+    }));
+  });
+
+  it('catégorie prise en charge par Primeo : aucun frais déduit du professionnel', async () => {
+    mockPrisma.booking.findMany.mockResolvedValue([{ ...booking('bk-2', 10000), transactions: [snap({ feeBearer: 'primeo' })] }]);
+    await payoutsService.runDailyPayouts();
+    expect(walletService.credit).toHaveBeenCalledWith(OWNER, 10000, expect.anything());
+    expect(mockPrisma.payout.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ feeAmount: 0, netAmount: 10000, feeSource: 'primeo' }),
+    }));
+  });
+
+  it('paiement antérieur au mécanisme (sans instantané) : ancien taux global', async () => {
+    mockPrisma.platformConfig.findUnique.mockResolvedValue({ value: 2.5 });
+    mockPrisma.booking.findMany.mockResolvedValue([{ ...booking('bk-3', 10000), transactions: [snap({ processingFeeAt: null })] }]);
+    await payoutsService.runDailyPayouts();
+    expect(walletService.credit).toHaveBeenCalledWith(OWNER, 9750, expect.anything());
+  });
+});

@@ -11,7 +11,7 @@ const labels: Record<string, string> = {
   logs: 'Journaux', support: 'Support', tickets: 'Tickets',
   analytics: 'Analytiques', reports: 'Rapports', cards: "Cartes de l'accueil", flags: 'Feature Flags',
   emails: 'Templates emails', admins: 'Comptes admin', website: 'Site vitrine', moderation: 'Modération',
-  menus: 'Plats', withdrawals: 'Versements', communication: 'Communication', chatbot: 'Chatbot',
+  menus: 'Plats', withdrawals: 'Versements', 'transaction-fees': 'Frais de transaction', communication: 'Communication', chatbot: 'Chatbot',
   content: 'Contenu des pages', hero: 'Hero', mission: 'Mission', why: 'Pourquoi Primeo', blog: 'Blog', press: 'Articles presse',
   careers: 'Carrières', about: 'À propos', faq: 'FAQ', messages: 'Messages', testimonials: 'Témoignages',
   partnerships: 'Partenariats', community: 'Communauté', posts: 'Articles', categories: 'Catégories',

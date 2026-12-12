@@ -54,6 +54,7 @@ import { exportsRouter } from './modules/exports/exports.router';
 import { downloadsRouter } from './modules/downloads/downloads.router';
 import { restaurantMeRouter } from './modules/restaurant/restaurant-me.router';
 import { payoutsRouter } from './modules/payouts/payouts.router';
+import { transactionFeesRouter } from './modules/transaction-fees/transaction-fees.router';
 import { walletsRouter } from './modules/wallets/wallets.router';
 import { sectorsConfigRouter } from './modules/sectors/sectors.router';
 import { ZodError } from 'zod';
@@ -154,6 +155,7 @@ export function createApp(): Application {
   app.use('/api/restaurant', restaurantMeRouter); // compte = 1 restaurant (ID auto-résolu)
   app.use('/api/downloads', downloadsRouter);
   app.use('/api/payouts', payoutsRouter);
+  app.use('/api/transaction-fees', transactionFeesRouter);
   app.use('/api/wallet', walletsRouter);
   app.use('/api/config', sectorsConfigRouter); // secteurs activés (cartes de l'accueil)
 

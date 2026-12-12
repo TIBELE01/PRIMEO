@@ -1,4 +1,6 @@
 import { directionsLink } from '../../properties/location-privacy';
+import { transactionFeesService } from '../../transaction-fees/transaction-fees.service';
+import { extractGeniusPayFeeInfo, type GeniusPayFeeInfo } from '../../transaction-fees/fee-calculator';
 // Genius Pay webhook handler — event-specific processing logic
 import type { Transaction } from '@prisma/client';
 import { prisma } from '../../../database/prisma.service';
@@ -393,11 +395,18 @@ export async function processSuccessfulPayment(
   tx: Transaction,
   paidAmount: number,
   data?: Record<string, unknown>,
+  feeInfo?: GeniusPayFeeInfo,
 ): Promise<void> {
   if (tx.status === 'success') {
     logger.info(`Paiement déjà traité : tx=${tx.id}`);
     return;
   }
+
+  // Frais de transaction : instantané figé (frais réels Genius Pay si communiqués, sinon
+  // grille selon le moyen de paiement utilisé). Le montant payé par le client ne change pas.
+  const feeSnapshot = tx.geniusPayTransactionId
+    ? await transactionFeesService.snapshotForPayment(tx, paidAmount, feeInfo ?? extractGeniusPayFeeInfo(data))
+    : null;
 
   // Issue du traitement, décidée dans la transaction :
   //   confirmed  → réservation confirmée (ou paiement hors réservation appliqué)
@@ -419,6 +428,8 @@ export async function processSuccessfulPayment(
         completedAt: new Date(),
         webhookReceived: data ? true : tx.webhookReceived,
         ...(data ? { webhookPayload: data as never } : {}),
+        // Écrit en même temps que la prise : une seule fois, jamais recalculé ensuite.
+        ...transactionFeesService.toTransactionData(feeSnapshot),
       },
     });
     if (claimed.count !== 1) {

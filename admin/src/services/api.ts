@@ -134,6 +134,16 @@ export const configService = {
     api.put(`/admin/email-templates/${name}`, data),
 };
 
+export const transactionFeesService = {
+  overview: () => api.get<any>('/admin/transaction-fees'),
+  transactions: (page = 1) => api.get<any>('/admin/transaction-fees/transactions', { page }),
+  history: (page = 1) => api.get<any>('/admin/transaction-fees/history', { page }),
+  createRate: (data: object) => api.post<any>('/admin/transaction-fees/rates', data),
+  updateRate: (id: string, data: object) => api.patch<any>(`/admin/transaction-fees/rates/${id}`, data),
+  updateCategory: (code: string, data: { bearer: 'primeo' | 'professional'; reason: string }) =>
+    api.patch<any>(`/admin/transaction-fees/categories/${code}`, data),
+};
+
 export const adminAccountsService = {
   list: (params?: object) => api.get<any>('/admin/accounts', params),
   create: (data: { email: string; firstName: string; lastName: string; role: string; password: string }) =>

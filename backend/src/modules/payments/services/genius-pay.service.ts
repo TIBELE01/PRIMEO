@@ -1,6 +1,7 @@
 // Client API REST Genius Pay — initiation de paiement et requêtes de statut (geniuspay.ci)
 // Doc : https://geniuspay.ci/docs/api
 import axios from 'axios';
+import { extractGeniusPayFeeInfo, type GeniusPayFeeInfo } from '../../transaction-fees/fee-calculator';
 import { geniusPayConfig } from '../../../config/genius-pay.config';
 import { env } from '../../../config/env.config';
 import { logger } from '../../../common/utils/logger';
@@ -146,13 +147,19 @@ export const geniusPayService = {
   // timeoutMs : 8 s pour le sondage déclenché par l'écran du client ; la tâche de rattrapage
   // (sans utilisateur en attente) passe un délai plus long — depuis Render, Genius Pay
   // dépasse régulièrement 8 s et le rattrapage échouait à chaque passage.
-  async getPaymentStatus(reference: string, timeoutMs = 8000): Promise<{ status: string; amount: number }> {
+  // Renvoie aussi les frais réels (fees), le net et le moyen de paiement utilisé, lorsque
+  // Genius Pay les communique : ils alimentent l'instantané des frais de la transaction.
+  async getPaymentStatus(reference: string, timeoutMs = 8000): Promise<{ status: string; amount: number; feeInfo?: GeniusPayFeeInfo }> {
     const response = await axios.get(`${geniusPayConfig.baseUrl}/payments/${reference}`, {
       headers: authHeaders(),
       timeout: timeoutMs,
     });
     const data = unwrap(response.data);
-    return { status: String(data.status ?? 'unknown'), amount: Number(data.amount ?? 0) };
+    return {
+      status: String(data.status ?? 'unknown'),
+      amount: Number(data.amount ?? 0),
+      feeInfo: extractGeniusPayFeeInfo(data as Record<string, unknown>),
+    };
   },
 
   // Débit serveur-à-serveur pour la facturation récurrente des abonnements

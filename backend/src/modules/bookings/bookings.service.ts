@@ -364,8 +364,10 @@ export const bookingsService = {
     // Interroger Genius Pay pour le statut réel
     let remoteStatus = 'pending';
     let remoteAmount = tx.amount;
+    let remoteFeeInfo: Awaited<ReturnType<typeof geniusPayService.getPaymentStatus>>['feeInfo'];
     try {
       const result = await geniusPayService.getPaymentStatus(tx.geniusPayTransactionId);
+      remoteFeeInfo = result.feeInfo;
       remoteStatus = (result.status || 'pending').toLowerCase();
       if (result.amount > 0) remoteAmount = result.amount;
     } catch (err) {
@@ -377,7 +379,7 @@ export const bookingsService = {
     const FAILED = ['failed', 'failure', 'cancelled', 'canceled', 'rejected', 'declined', 'expired'];
 
     if (SUCCESS.includes(remoteStatus)) {
-      await processSuccessfulPayment(tx, remoteAmount);
+      await processSuccessfulPayment(tx, remoteAmount, undefined, remoteFeeInfo);
       const updated = await prisma.booking.findUnique({
         where: { id },
         select: { status: true, invoiceUrl: true },

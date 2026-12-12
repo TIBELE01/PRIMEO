@@ -418,6 +418,9 @@ model Payout {
   feeAmount   Int     @default(0) // FCFA — frais Genius Pay déduits
   netAmount   Int // FCFA — montant réellement crédité au portefeuille
   feePercent  Decimal @default(0) @db.Decimal(5, 2) // taux de frais appliqué (traçabilité)
+  feeFixed    Int     @default(0) // FCFA — part fixe des frais appliqués
+  feeMethod   String? // moyen de paiement (code de la grille) utilisé par le client
+  feeSource   String? // geniuspay (frais réels) | grille (estimation) | legacy (ancien taux global)
 
   status PayoutStatus @default(completed)
   notes  String?
@@ -805,6 +808,20 @@ model Transaction {
   // Notes libres
   notes String?
 
+  // Frais de traitement du paiement (opérateurs / prestataires techniques via Genius Pay).
+  // Instantané figé au moment où le paiement est validé : un changement de grille
+  // ultérieur ne modifie jamais une transaction passée. Distincts de `fee` (commission).
+  feeCategory          String? // abonnement, boost, reservation_hotel… (transaction_fee_categories.code)
+  feeBearer            FeeBearer? // qui supporte les frais : primeo ou professional
+  processingMethod     String? // code de la grille appliquée (transaction_fee_rates.code)
+  processingRawMethod  String? // moyen / prestataire renvoyé par Genius Pay (ex. mobile_money/wave)
+  processingFeePercent Decimal?   @db.Decimal(5, 2)
+  processingFeeFixed   Int? // FCFA
+  processingFee        Int? // FCFA — frais totaux
+  processingNet        Int? // FCFA — montant brut − frais
+  processingFeeSource  String? // geniuspay (frais réels) | grille (estimation) | inconnu
+  processingFeeAt      DateTime?
+
   // Horodatage (§3.7)
   initiatedAt DateTime  @default(now())
   completedAt DateTime?
@@ -812,6 +829,7 @@ model Transaction {
   @@index([userId])
   @@index([bookingId])
   @@index([geniusPayTransactionId])
+  @@index([feeBearer, processingFeeAt])
   @@map("transactions")
 }
 
@@ -1406,6 +1424,68 @@ model PushToken {
 // ─────────────────────────────────────────────────────────────────────────────
 // §9.7 — CONFIGURATION DE LA PLATEFORME
 // ─────────────────────────────────────────────────────────────────────────────
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FRAIS DE TRANSACTION (opérateurs de paiement via Genius Pay)
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum FeeBearer {
+  primeo
+  professional
+}
+
+// Grille des frais par moyen de paiement / prestataire. Modifiable par les administrateurs.
+model TransactionFeeRate {
+  id         String   @id @default(cuid())
+  code       String   @unique // ex. wave, paystack_momo, card_stripe
+  label      String // ex. « Wave »
+  provider   String // prestataire technique (Wave, Paystack, PAL, CinetPay, Stripe…)
+  methodType String // mobile_money | card | other
+  percent    Decimal  @db.Decimal(5, 2)
+  fixedFee   Int      @default(0) // FCFA
+  matchKeys  String[] @default([]) // valeurs Genius Pay (payment_method / provider) associées à ce tarif
+  isActive   Boolean  @default(true)
+  isDefault  Boolean  @default(false) // tarif utilisé si le moyen de paiement n'est pas reconnu
+  verified   Boolean  @default(false) // false = tarif indicatif, à confirmer avec Genius Pay
+  sortOrder  Int      @default(0)
+  updatedBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("transaction_fee_rates")
+}
+
+// Qui supporte les frais, par catégorie de paiement.
+model TransactionFeeCategory {
+  id        String    @id @default(cuid())
+  code      String    @unique // abonnement, renouvellement, boost, reservation_hotel…
+  label     String
+  scope     String // primeo_service (vente Primeo) | booking (réservation encaissée pour un pro)
+  bearer    FeeBearer
+  sortOrder Int       @default(0)
+  updatedBy String?
+  updatedAt DateTime  @updatedAt
+
+  @@map("transaction_fee_categories")
+}
+
+// Historique des modifications des paramètres de frais (immuable).
+model TransactionFeeChange {
+  id          String   @id @default(cuid())
+  entityType  String // rate | category
+  entityCode  String
+  entityLabel String
+  action      String // create | update | activate | deactivate
+  oldValue    Json?
+  newValue    Json?
+  reason      String
+  adminId     String?
+  adminName   String? // nom figé au moment de la modification
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("transaction_fee_changes")
+}
 
 model PlatformConfig {
   id        String   @id @default(cuid())
