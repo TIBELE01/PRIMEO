@@ -17,7 +17,7 @@ function createHttpError(status: number, msg: string) { return new HttpError(sta
 
 const DEFAULT_HERO = {
   title: "Primeo, la plateforme de confiance pour vos réservations d'hébergement, de services immobiliers et de restauration",
-  subtitle: "Réservez facilement avec 3 options de paiement, visitez les lieux en 3D, et gérez vos biens en toute simplicité.",
+  subtitle: "Réservez facilement avec 3 options de paiement, découvrez certains lieux en visite 3D, et gérez vos biens en toute simplicité.",
   buttonText: "Télécharger l'application",
   buttonUrl: '#',
   imageUrl: null,
@@ -35,23 +35,19 @@ const DEFAULT_SOLUTIONS = [
 
 const DEFAULT_PRODUCTS = [
   { id: 'default-1', title: 'Shooting Photo', description: 'Photos haute définition et panoramiques 360° pour sublimer vos biens et attirer plus de réservations.', imageUrl: 'https://res.cloudinary.com/dlnnxvepd/image/upload/f_auto,q_auto,c_fill,w_640,h_400/v1782433592/primeo/Website/products/shooting-photo.jpg', badge: null, link: '/produits/#shooting-photo', sortOrder: 0 },
-  { id: 'default-2', title: 'PrimeoPay', description: 'Paiement en ligne sécurisé : Mobile Money (Orange, MTN, Wave, Moov) et carte bancaire, avec reversements automatiques.', imageUrl: 'https://res.cloudinary.com/dlnnxvepd/image/upload/f_auto,q_auto,c_fill,w_640,h_400/v1782433599/primeo/Website/products/primeopay.jpg', badge: 'Sécurisé', link: '/produits/#primeopay', sortOrder: 1 },
+  { id: 'default-2', title: 'PrimeoPay', description: 'Paiement en ligne sécurisé : Mobile Money (Orange, MTN, Wave, Moov) et carte bancaire. Les gains des professionnels leur sont versés sur demande, à partir de 1 000 FCFA.', imageUrl: 'https://res.cloudinary.com/dlnnxvepd/image/upload/f_auto,q_auto,c_fill,w_640,h_400/v1782433599/primeo/Website/products/primeopay.jpg', badge: 'Sécurisé', link: '/produits/#primeopay', sortOrder: 1 },
   { id: 'default-3', title: 'Formation', description: 'Formations en ligne pour optimiser vos annonces, gérer vos réservations et développer votre activité.', imageUrl: 'https://res.cloudinary.com/dlnnxvepd/image/upload/f_auto,q_auto,c_fill,w_640,h_400/v1782433604/primeo/Website/products/formation.jpg', badge: null, link: '/produits/#formation', sortOrder: 2 },
 ];
 
 const DEFAULT_WHY = [
   { id: 'default-1', title: 'Confiance', description: 'Chaque professionnel est vérifié et chaque paiement sécurisé. Nous garantissons une expérience fiable pour tous.', icon: '🛡️', sortOrder: 0 },
   { id: 'default-2', title: 'Flexibilité', description: 'Paiement intégral, acompte ou à l\'arrivée — choisissez le mode qui vous convient. Primeo s\'adapte à vos habitudes.', icon: '🔄', sortOrder: 1 },
-  { id: 'default-3', title: 'Innovation', description: 'Visites 3D, paiement mobile, gestion temps réel : Primeo intègre les technologies les plus récentes pour votre confort.', icon: '🚀', sortOrder: 2 },
+  { id: 'default-3', title: 'Innovation', description: 'Paiement mobile, gestion en temps réel et visites 3D (formule Entreprise) : Primeo intègre les technologies les plus récentes pour votre confort.', icon: '🚀', sortOrder: 2 },
   { id: 'default-4', title: 'Local', description: "Conçu par des Ivoiriens pour le marché ivoirien. Nous comprenons vos besoins et parlons votre langue.", icon: '🌍', sortOrder: 3 },
 ];
 
-const DEFAULT_TESTIMONIALS = [
-  { id: 'default-1', name: 'Ama Konan', role: 'Cliente', rating: 5, text: "Primeo m'a permis de trouver un appartement meublé à Cocody en moins de 24h. Le processus de réservation est ultra-simple.", photoUrl: null, sortOrder: 0 },
-  { id: 'default-2', name: 'Jean-Baptiste Koffi', role: 'Propriétaire', rating: 5, text: "Grâce à Primeo, mes annonces reçoivent beaucoup plus de vues. Mon taux d'occupation est passé de 60% à 90% en quelques mois !", photoUrl: null, sortOrder: 1 },
-  { id: 'default-3', name: 'Marie Touré', role: 'Cliente', rating: 4, text: "Excellent service client et interface très intuitive. Je recommande Primeo à tous les propriétaires qui veulent gagner du temps.", photoUrl: null, sortOrder: 2 },
-  { id: 'default-4', name: 'David Assi', role: 'Hôtelier', rating: 5, text: "La visite 3D est une révolution ! Mes clients réservent maintenant sans même avoir visité physiquement. Incroyable gain de temps.", photoUrl: null, sortOrder: 3 },
-];
+// Aucun témoignage par défaut : seuls des avis réels, saisis depuis l'admin, sont publiés.
+const DEFAULT_TESTIMONIALS: { id: string; name: string; role: string; rating: number; text: string; photoUrl: null; sortOrder: number }[] = [];
 
 const DEFAULT_SOLUTIONS_INTRO = {
   headline: 'Une offre adaptée à chaque usage',
@@ -62,12 +58,12 @@ const DEFAULT_SOLUTIONS_BLOCS = [
   {
     id: 'default-1', icon: '✈️', title: 'Pour les Voyageurs',
     subtitle: 'Trouvez et réservez votre hébergement idéal',
-    description: "Explorez des centaines d'hébergements vérifiés à Abidjan et partout en Côte d'Ivoire. Comparez les prix, lisez les avis authentiques, payez à votre convenance et vivez des séjours mémorables.",
+    description: "Explorez des hébergements vérifiés à Abidjan et partout en Côte d'Ivoire. Comparez les prix, lisez les avis authentiques, payez à votre convenance et vivez des séjours mémorables.",
     features: [
       { icon: '🔍', text: 'Recherche avancée par quartier, prix et type' },
       { icon: '🏅', text: 'Hébergements vérifiés et notés' },
       { icon: '💳', text: 'Paiement intégral, acompte ou sur place' },
-      { icon: '🔭', text: 'Visites virtuelles 360° avant réservation' },
+      { icon: '🔭', text: 'Visite 3D avant réservation, sur les annonces qui la proposent' },
       { icon: '📱', text: 'Application mobile intuitive' },
       { icon: '🛡️', text: 'Garantie remboursement en cas de litige' },
     ],
@@ -82,7 +78,7 @@ const DEFAULT_SOLUTIONS_BLOCS = [
       { icon: '📅', text: 'Calendrier de disponibilités en temps réel' },
       { icon: '📊', text: 'Statistiques de performance détaillées' },
       { icon: '💬', text: 'Messagerie intégrée avec les clients' },
-      { icon: '🔭', text: 'Outil de création de visite 3D' },
+      { icon: '🔭', text: 'Outil de création de visite 3D (formule Entreprise)' },
     ],
     ctaLabel: 'Devenir partenaire', ctaUrl: '/telechargement/', sortOrder: 1, active: true,
   },
@@ -103,10 +99,10 @@ const DEFAULT_SOLUTIONS_BLOCS = [
   {
     id: 'default-4', icon: '🏗️', title: "Professionnels de l'Immobilier",
     subtitle: 'Publiez et gérez vos offres immobilières',
-    description: "Que vous soyez agent, promoteur ou particulier, Primeo vous permet de publier vos annonces de vente et de location avec photos HD, visites virtuelles et outils de suivi de prospects.",
+    description: "Que vous soyez agent, promoteur ou particulier, Primeo vous permet de publier vos annonces de vente et de location avec photos HD, visite 3D (formule Entreprise) et outils de suivi de prospects.",
     features: [
-      { icon: '🏠', text: 'Annonces vente et location illimitées' },
-      { icon: '📷', text: 'Photos HD et visites virtuelles 3D' },
+      { icon: '🏠', text: "Jusqu'à 3, 10 ou 40 annonces selon la formule (Starter, Business, Entreprise)" },
+      { icon: '📷', text: 'Photos HD et visite 3D (formule Entreprise)' },
       { icon: '👥', text: 'Suivi des prospects et des demandes' },
       { icon: '📝', text: 'Signature électronique des contrats' },
       { icon: '🌍', text: 'Visibilité nationale et internationale' },
@@ -409,7 +405,7 @@ export const websiteService = {
 
   async adminListTestimonials() {
     const rows = await prisma.websiteTestimonial.findMany({ orderBy: { sortOrder: 'asc' } });
-    if (rows.length > 0) return rows;
+    if (rows.length > 0 || DEFAULT_TESTIMONIALS.length === 0) return rows;
     await prisma.websiteTestimonial.createMany({
       data: DEFAULT_TESTIMONIALS.map(t => ({ name: t.name, rating: t.rating, text: t.text, sortOrder: t.sortOrder })),
     });
@@ -1255,8 +1251,14 @@ export const websiteService = {
 
   // ── Blog — helpers ──────────────────────────────────────────────────────────
 
+  // Seules les catégories qui contiennent au moins un article publié sont exposées :
+  // une catégorie vide afficherait « Aucun article trouvé » sur la vitrine.
   async getBlogCategories() {
-    return prisma.blogCategory.findMany({ orderBy: { name: 'asc' } });
+    const categories = await prisma.blogCategory.findMany({
+      where: { posts: { some: { post: { status: 'published', publishedAt: { lte: new Date() } } } } },
+      orderBy: { name: 'asc' },
+    });
+    return categories.map((c) => ({ ...c, name: c.name.trim() }));
   },
 
   async getBlogPosts(page: number, limit: number, category?: string, search?: string) {

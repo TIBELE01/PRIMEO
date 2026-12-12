@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Primeo : réservez résidences, hôtels, restaurants et biens immobiliers en Côte d'Ivoire. Paiement Mobile Money ou par carte, visites 3D et avis vérifiés.">
+  <meta name="description" content="Primeo : réservez résidences, hôtels, restaurants et biens immobiliers en Côte d'Ivoire. Paiement Mobile Money ou par carte et avis vérifiés.">
   <meta name="robots" content="index, follow">
   <meta name="api-url" content="https://api.primeo.ci">
   <!-- Open Graph -->
@@ -11,7 +11,7 @@
   <meta property="og:site_name" content="Primeo">
   <meta property="og:url" content="https://primeo.ci/">
   <meta property="og:title" content="Primeo – Réservation d'hébergement en Côte d'Ivoire">
-  <meta property="og:description" content="Primeo : réservez résidences, hôtels, restaurants et biens immobiliers en Côte d'Ivoire. Paiement Mobile Money ou par carte, visites 3D et avis vérifiés.">
+  <meta property="og:description" content="Primeo : réservez résidences, hôtels, restaurants et biens immobiliers en Côte d'Ivoire. Paiement Mobile Money ou par carte et avis vérifiés.">
   <meta property="og:image" content="https://primeo.ci/assets/img/og/og-home.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Primeo – Réservation d'hébergement en Côte d'Ivoire">
-  <meta name="twitter:description" content="Primeo : réservez résidences, hôtels, restaurants et biens immobiliers en Côte d'Ivoire. Paiement Mobile Money ou par carte, visites 3D et avis vérifiés.">
+  <meta name="twitter:description" content="Primeo : réservez résidences, hôtels, restaurants et biens immobiliers en Côte d'Ivoire. Paiement Mobile Money ou par carte et avis vérifiés.">
   <meta name="twitter:image" content="https://primeo.ci/assets/img/og/og-home.png">
   <title id="page-title" data-cms="home.meta.title" data-cms-type="text">Primeo – Réservation d'hébergement en Côte d'Ivoire</title>
   <link rel="canonical" href="https://primeo.ci/">
@@ -158,7 +158,7 @@
             </div>
             <div class="prod-body">
               <h3>PrimeoPay</h3>
-              <p>Paiement en ligne sécurisé : Mobile Money (Orange, MTN, Wave, Moov) et carte bancaire, avec reversements automatiques.</p>
+              <p>Paiement en ligne sécurisé par Mobile Money ou carte bancaire. Vos gains vous sont versés sur demande, à partir de 1 000 FCFA.</p>
               <a href="/produits/#primeopay" class="btn btn-discover" aria-label="En savoir plus sur PrimeoPay">En savoir plus</a>
             </div>
           </div>
@@ -195,7 +195,7 @@
           </div>
           <div class="why-card reveal">
             <h3>Innovation</h3>
-            <p>Visites 3D, paiement mobile, gestion temps réel : les technologies les plus récentes.</p>
+            <p>Paiement mobile, gestion en temps réel et visites 3D (formule Entreprise) : les technologies les plus récentes.</p>
           </div>
           <div class="why-card reveal">
             <h3>Local</h3>
@@ -208,7 +208,7 @@
     <!-- ═══════════════════════════════════════════════════════════════════
          SECTION 6 — CHIFFRES CLÉS
          ═══════════════════════════════════════════════════════════════════ -->
-    <section class="section stats-section">
+    <section class="section stats-section" id="stats-section" hidden>
       <div class="container">
         <div class="section-header reveal">
           <h2 data-cms="home.section.h21" data-cms-type="text">Primeo en chiffres</h2>
@@ -228,45 +228,9 @@
           </div>
           <div class="stat-big-item reveal">
             <div class="stat-big-number" data-count="0" data-suffix="">0</div>
-            <div class="stat-big-label" data-cms="home.section.div4" data-cms-type="text">Clients satisfaits</div>
+            <div class="stat-big-label" data-cms="home.section.div4" data-cms-type="text">Clients inscrits</div>
           </div>
         </div>
-      </div>
-    </section>
-
-    <!-- ═══════════════════════════════════════════════════════════════════
-         SECTION 7 — TÉMOIGNAGES (carrousel horizontal)
-         ═══════════════════════════════════════════════════════════════════ -->
-    <section class="section section-alt testimonials-section" id="testimonials-section">
-      <div class="container">
-        <div class="section-header reveal">
-          <h2 data-cms="home.testimonials-section.h21" data-cms-type="text">Témoignages</h2>
-        </div>
-        <div class="carousel-wrapper reveal" id="carousel-wrapper" data-managed>
-          <button class="carousel-btn carousel-prev" id="carousel-prev" aria-label="Témoignage précédent" disabled data-cms="home.testimonials-section.button1" data-cms-type="text">‹</button>
-          <div class="carousel-viewport" id="carousel-viewport">
-            <div class="carousel-track" id="carousel-track">
-              <div class="testimonial-card-new" role="group">
-                <div class="tc-header"><div class="tc-avatar"><div class="tc-avatar-initials">A</div></div><div class="tc-meta"><strong class="tc-name">Ama Konan</strong><div class="tc-stars"><span class="star star-filled">★</span><span class="star star-filled">★</span><span class="star star-filled">★</span><span class="star star-filled">★</span><span class="star star-filled">★</span></div></div></div>
-                <p class="tc-text">"Primeo m'a permis de trouver un appartement meublé à Cocody en moins de 24h. Le processus de réservation est ultra-simple."</p>
-              </div>
-              <div class="testimonial-card-new" role="group">
-                <div class="tc-header"><div class="tc-avatar"><div class="tc-avatar-initials">J</div></div><div class="tc-meta"><strong class="tc-name">Jean-Baptiste Koffi</strong><div class="tc-stars"><span class="star star-filled">★</span><span class="star star-filled">★</span><span class="star star-filled">★</span><span class="star star-filled">★</span><span class="star star-filled">★</span></div></div></div>
-                <p class="tc-text">"Grâce à Primeo, mes annonces reçoivent beaucoup plus de vues. Mon taux d'occupation est passé de 60 % à 90 % en quelques mois !"</p>
-              </div>
-              <div class="testimonial-card-new" role="group">
-                <div class="tc-header"><div class="tc-avatar"><div class="tc-avatar-initials">M</div></div><div class="tc-meta"><strong class="tc-name">Marie Touré</strong><div class="tc-stars"><span class="star star-filled">★</span><span class="star star-filled">★</span><span class="star star-filled">★</span><span class="star star-filled">★</span><span class="star">★</span></div></div></div>
-                <p class="tc-text">"Excellent service client et interface très intuitive. Je recommande Primeo à tous les propriétaires qui veulent gagner du temps."</p>
-              </div>
-              <div class="testimonial-card-new" role="group">
-                <div class="tc-header"><div class="tc-avatar"><div class="tc-avatar-initials">D</div></div><div class="tc-meta"><strong class="tc-name">David Assi</strong><div class="tc-stars"><span class="star star-filled">★</span><span class="star star-filled">★</span><span class="star star-filled">★</span><span class="star star-filled">★</span><span class="star star-filled">★</span></div></div></div>
-                <p class="tc-text">"La visite 3D est une révolution ! Mes clients réservent maintenant sans même avoir visité physiquement."</p>
-              </div>
-            </div>
-          </div>
-          <button class="carousel-btn carousel-next" id="carousel-next" aria-label="Témoignage suivant" data-cms="home.testimonials-section.button2" data-cms-type="text">›</button>
-        </div>
-        <div class="carousel-dots" id="carousel-dots" aria-label="Navigation des témoignages"></div>
       </div>
     </section>
 

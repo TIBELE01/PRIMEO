@@ -4,7 +4,7 @@
 export const HOME_DEFAULTS = {
   hero: {
     title: "Primeo, la plateforme de confiance pour vos réservations d'hébergement, de services immobiliers et de restauration en Côte d'Ivoire",
-    subtitle: "Réservez facilement avec 3 options de paiement, visitez les lieux en 3D, et gérez vos biens sans commission.",
+    subtitle: "Réservez facilement avec 3 options de paiement, découvrez certains lieux en visite 3D, et gérez vos biens en toute simplicité.",
     buttonText: "Télécharger l'application",
     buttonUrl: '#',
   },
@@ -19,20 +19,16 @@ export const HOME_DEFAULTS = {
   products_preview: [
     { title: "Formules d'abonnement", description: "Choisissez la formule adaptée à votre activité — Starter, Business ou Entreprise. Commencez gratuitement et évoluez selon vos besoins.", badge: null, link: '/produits/' },
     { title: "Boosts d'annonce", description: "Propulsez vos annonces en tête des résultats. Les boosts sont disponibles à la carte et leur effet est immédiat.", badge: 'Populaire', link: '/produits/' },
-    { title: 'Visite 3D', description: "Offrez à vos clients une immersion virtuelle de votre bien. Les visites 3D augmentent les taux de conversion de 40%.", badge: 'Nouveau', link: '/produits/' },
+    { title: 'Visite 3D', description: "Offrez à vos clients une immersion virtuelle de votre bien. Fonctionnalité incluse dans la formule Entreprise.", badge: 'Nouveau', link: '/produits/' },
   ],
   why: [
     { title: 'Confiance',    icon: '🛡️', description: "Chaque professionnel est vérifié et chaque paiement sécurisé. Nous garantissons une expérience fiable pour tous." },
     { title: 'Flexibilité', icon: '🔄', description: "Paiement intégral, acompte ou à l'arrivée — choisissez le mode qui vous convient. Primeo s'adapte à vos habitudes." },
-    { title: 'Innovation',  icon: '🚀', description: "Visites 3D, paiement mobile, gestion temps réel : Primeo intègre les technologies les plus récentes pour votre confort." },
+    { title: 'Innovation',  icon: '🚀', description: "Paiement mobile, gestion en temps réel et visites 3D (formule Entreprise) : Primeo intègre les technologies les plus récentes pour votre confort." },
     { title: 'Local',       icon: '🌍', description: "Conçu par des Ivoiriens pour le marché ivoirien. Nous comprenons vos besoins et parlons votre langue." },
   ],
-  testimonials: [
-    { name: 'Ama Konan',          rating: 5, text: "Primeo m'a permis de trouver un appartement meublé à Cocody en moins de 24h. Le processus de réservation est ultra-simple." },
-    { name: 'Jean-Baptiste Koffi', rating: 5, text: "Grâce aux boosts, mes annonces reçoivent 3 fois plus de vues. Mon taux d'occupation est passé de 60% à 90% en un mois !" },
-    { name: 'Marie Touré',         rating: 4, text: "Excellent service client et interface très intuitive. Je recommande Primeo à tous les propriétaires qui veulent gagner du temps." },
-    { name: 'David Assi',          rating: 5, text: "La visite 3D est une révolution ! Mes clients réservent maintenant sans même avoir visité physiquement. Incroyable gain de temps." },
-  ],
+  // Aucun témoignage par défaut : seuls des avis réels sont publiés.
+  testimonials: [] as { name: string; rating: number; text: string }[],
 };
 
 export const SOLUTIONS_DEFAULTS = {
@@ -40,12 +36,12 @@ export const SOLUTIONS_DEFAULTS = {
   blocs: [
     {
       icon: '✈️', title: 'Pour les Voyageurs', subtitle: 'Trouvez et réservez votre hébergement idéal',
-      description: "Explorez des centaines d'hébergements vérifiés à Abidjan et partout en Côte d'Ivoire. Comparez les prix, lisez les avis authentiques, payez à votre convenance et vivez des séjours mémorables.",
+      description: "Explorez des hébergements vérifiés à Abidjan et partout en Côte d'Ivoire. Comparez les prix, lisez les avis authentiques, payez à votre convenance et vivez des séjours mémorables.",
       features: [
         { icon: '🔍', text: 'Recherche avancée par quartier, prix et type' },
         { icon: '🏅', text: 'Hébergements vérifiés et notés' },
         { icon: '💳', text: 'Paiement intégral, acompte ou sur place' },
-        { icon: '🔭', text: 'Visites virtuelles 360° avant réservation' },
+        { icon: '🔭', text: 'Visite 3D avant réservation, sur les annonces qui la proposent' },
         { icon: '📱', text: 'Application mobile intuitive' },
         { icon: '🛡️', text: 'Garantie remboursement en cas de litige' },
       ],
@@ -60,7 +56,7 @@ export const SOLUTIONS_DEFAULTS = {
         { icon: '🚀', text: 'Boosts pour propulser vos annonces' },
         { icon: '📊', text: 'Statistiques de performance détaillées' },
         { icon: '💬', text: 'Messagerie intégrée avec les clients' },
-        { icon: '🔭', text: 'Outil de création de visite 3D' },
+        { icon: '🔭', text: 'Outil de création de visite 3D (formule Entreprise)' },
       ],
       ctaLabel: 'Devenir partenaire', ctaUrl: '/mobile',
     },
@@ -79,10 +75,10 @@ export const SOLUTIONS_DEFAULTS = {
     },
     {
       icon: '🏗️', title: "Professionnels de l'Immobilier", subtitle: 'Publiez et gérez vos offres immobilières',
-      description: "Que vous soyez agent, promoteur ou particulier, Primeo vous permet de publier vos annonces de vente et de location avec photos HD, visites virtuelles et outils de suivi de prospects.",
+      description: "Que vous soyez agent, promoteur ou particulier, Primeo vous permet de publier vos annonces de vente et de location avec photos HD, visite 3D (formule Entreprise) et outils de suivi de prospects.",
       features: [
-        { icon: '🏠', text: 'Annonces vente et location illimitées' },
-        { icon: '📷', text: 'Photos HD et visites virtuelles 3D' },
+        { icon: '🏠', text: "Jusqu'à 3, 10 ou 40 annonces selon la formule (Starter, Business, Entreprise)" },
+        { icon: '📷', text: 'Photos HD et visite 3D (formule Entreprise)' },
         { icon: '👥', text: 'Suivi des prospects et des demandes' },
         { icon: '📝', text: 'Signature électronique des contrats' },
         { icon: '📣', text: 'Campagnes de boost ciblées' },

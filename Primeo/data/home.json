@@ -1,7 +1,7 @@
 {
   "hero": {
     "title": "Primeo, la plateforme de confiance pour vos réservations d'hébergement, de services immobiliers et de restauration en Côte d'Ivoire",
-    "subtitle": "Réservez facilement avec 3 options de paiement, visitez les lieux en 3D, et gérez vos biens en toute simplicité.",
+    "subtitle": "Réservez facilement avec 3 options de paiement, découvrez certains lieux en visite 3D, et gérez vos biens en toute simplicité.",
     "buttonText": "Télécharger l'application",
     "buttonUrl": "#"
   },
@@ -43,7 +43,7 @@
     {
       "id": "2",
       "title": "PrimeoPay",
-      "description": "Paiement en ligne sécurisé : Mobile Money (Orange, MTN, Wave, Moov) et carte bancaire, avec reversements automatiques.",
+      "description": "Paiement en ligne sécurisé par Mobile Money ou carte bancaire. Vos gains vous sont versés sur demande, à partir de 1 000 FCFA.",
       "imageUrl": "https://res.cloudinary.com/dlnnxvepd/image/upload/f_auto,q_auto,c_fill,w_640,h_400/v1782433599/primeo/Website/products/primeopay.jpg",
       "badge": "Sécurisé",
       "link": "/produits/#primeopay"
@@ -58,21 +58,36 @@
     }
   ],
   "why": [
-    { "id": "1", "title": "Confiance",    "description": "Chaque professionnel est vérifié et chaque paiement sécurisé. Nous garantissons une expérience fiable pour tous.", "icon": "🛡️" },
-    { "id": "2", "title": "Flexibilité", "description": "Paiement intégral, acompte ou à l'arrivée — choisissez le mode qui vous convient. Primeo s'adapte à vos habitudes.", "icon": "🔄" },
-    { "id": "3", "title": "Innovation",  "description": "Visites 3D, paiement mobile, gestion temps réel : Primeo intègre les technologies les plus récentes pour votre confort.", "icon": "🚀" },
-    { "id": "4", "title": "Local",       "description": "Conçu par des Ivoiriens pour le marché ivoirien. Nous comprenons vos besoins et parlons votre langue.", "icon": "🌍" }
+    {
+      "id": "1",
+      "title": "Confiance",
+      "description": "Chaque professionnel est vérifié et chaque paiement sécurisé. Nous garantissons une expérience fiable pour tous.",
+      "icon": "🛡️"
+    },
+    {
+      "id": "2",
+      "title": "Flexibilité",
+      "description": "Paiement intégral, acompte ou à l'arrivée — choisissez le mode qui vous convient. Primeo s'adapte à vos habitudes.",
+      "icon": "🔄"
+    },
+    {
+      "id": "3",
+      "title": "Innovation",
+      "description": "Paiement mobile, gestion en temps réel et visites 3D (formule Entreprise) : Primeo intègre les technologies les plus récentes pour votre confort.",
+      "icon": "🚀"
+    },
+    {
+      "id": "4",
+      "title": "Local",
+      "description": "Conçu par des Ivoiriens pour le marché ivoirien. Nous comprenons vos besoins et parlons votre langue.",
+      "icon": "🌍"
+    }
   ],
-  "testimonials": [
-    { "id": "1", "name": "Ama Konan",         "rating": 5, "text": "Primeo m'a permis de trouver un appartement meublé à Cocody en moins de 24h. Le processus de réservation est ultra-simple." },
-    { "id": "2", "name": "Jean-Baptiste Koffi","rating": 5, "text": "Grâce à Primeo, mes annonces reçoivent beaucoup plus de vues. Mon taux d'occupation est passé de 60% à 90% en quelques mois !" },
-    { "id": "3", "name": "Marie Touré",        "rating": 4, "text": "Excellent service client et interface très intuitive. Je recommande Primeo à tous les propriétaires qui veulent gagner du temps." },
-    { "id": "4", "name": "David Assi",         "rating": 5, "text": "La visite 3D est une révolution ! Mes clients réservent maintenant sans même avoir visité physiquement. Incroyable gain de temps." }
-  ],
+  "testimonials": [],
   "stats": {
-    "properties": 150,
-    "cities": 10,
-    "reservations": 1200,
-    "clients": 800
+    "properties": 0,
+    "cities": 0,
+    "reservations": 0,
+    "clients": 0
   }
 }

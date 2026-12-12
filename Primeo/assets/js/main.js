@@ -223,13 +223,21 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 }();
 
 /* Chiffres réels : les éléments [data-stat="properties|cities|reservations|clients"] affichent les
-   statistiques publiques calculées par l'API (/api/website/stats) au lieu de valeurs figées. */
+   statistiques publiques calculées par l'API (/api/website/stats) au lieu de valeurs figées.
+   Un chiffre nul ou indisponible n'est pas affiché. */
 !function(){"use strict";
-var els=document.querySelectorAll("[data-stat]");if(!els.length||!window.fetch)return;
+var els=document.querySelectorAll("[data-stat]");if(!els.length)return;
+/* Tant qu'aucune donnée réelle (> 0) n'est disponible, la carte du chiffre reste masquée :
+   pas de valeur figée ni de « 0 » affiché au public. */
+function card(el){return el.closest(".ap-stat-card,.eng-stat-card,.eng-hero__stat,.ep-hero__stat,.partner-hero__stat,.car-stat")||el.parentElement}
+function seps(){document.querySelectorAll('[class$="__sep"]').forEach(function(s){var n=s.nextElementSibling,p=s.previousElementSibling;s.hidden=!!((n&&n.hidden)||(p&&p.hidden&&(!n||/__sep/.test(n.className))))})}
+els.forEach(function(el){var c=card(el);if(c)c.hidden=true});seps();
+if(!window.fetch)return;
 var m=document.querySelector('meta[name="api-url"]'),API=(m&&m.content?m.content:"https://api.primeo.ci").replace(/\/+$/,"");
 fetch(API+"/api/website/stats",{headers:{Accept:"application/json"}}).then(function(r){return r.ok?r.json():null}).then(function(d){
   d=d&&d.data!==undefined?d.data:d;if(!d)return;
-  els.forEach(function(el){var v=d[el.getAttribute("data-stat")];if(typeof v!=="number")return;
-    el.setAttribute("data-count",String(v));el.textContent=v.toLocaleString("fr-FR")});
+  els.forEach(function(el){var v=d[el.getAttribute("data-stat")];if(typeof v!=="number"||!(v>0))return;
+    el.setAttribute("data-count",String(v));el.textContent=v.toLocaleString("fr-FR");var c=card(el);if(c)c.hidden=false});
+  seps();
 }).catch(function(){});
 }();
