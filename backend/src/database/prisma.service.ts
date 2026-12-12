@@ -2,6 +2,7 @@
 import { PrismaClient } from '@prisma/client';
 import { logger } from '../common/utils/logger';
 import { notifyStatsChanged } from '../common/realtime/stats-events';
+import { normalizeBigIntPrices } from '../common/utils/bigint-prices';
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
@@ -69,6 +70,17 @@ if (!(globalForPrisma as any).__statsMiddleware) {
     }
     return result;
   });
+}
+
+// ── Prix BigInt → number ─────────────────────────────────────────────────────
+// Les colonnes de prix des annonces sont en BIGINT (un prix de vente peut dépasser
+// la limite int32 de 2,1 milliards). Prisma les renvoie en `bigint`, que JSON ne sait
+// pas sérialiser et qu'on ne peut pas mélanger avec des `number` dans les calculs.
+// Les montants FCFA restent très en dessous de Number.MAX_SAFE_INTEGER (9e15) : on
+// les convertit donc en `number` à la lecture, y compris dans les relations incluses.
+if (!(globalForPrisma as any).__bigintPriceMiddleware) {
+  (globalForPrisma as any).__bigintPriceMiddleware = true;
+  prisma.$use(async (params, next) => normalizeBigIntPrices(await next(params)));
 }
 
 // $on('error') is only available when 'error' is listed in log config

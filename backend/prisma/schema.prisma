@@ -553,9 +553,9 @@ model Property {
   capacity  Int? // personnes ou couverts
 
   // Prix selon le type (§3.4)
-  pricePerNight Int? // FCFA — résidences/hôtels
-  pricePerMonth Int? // FCFA — immobilier location
-  priceSale     Int? // FCFA — immobilier achat
+  pricePerNight BigInt? // FCFA — résidences/hôtels (BigInt : les prix de vente dépassent la limite int32)
+  pricePerMonth BigInt? // FCFA — immobilier location
+  priceSale     BigInt? // FCFA — immobilier achat
 
   // Spécifique restaurants (§8.3, §8.4)
   cuisineType             String?

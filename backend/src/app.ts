@@ -1,4 +1,5 @@
 // Express application factory — registers all middleware and routes
+import './common/utils/bigint-json';
 import { readableZodMessage } from './common/validators/zod-fr';
 import { requestContextMiddleware } from './common/context/request-context';
 import express, { Application, Request, Response } from 'express';

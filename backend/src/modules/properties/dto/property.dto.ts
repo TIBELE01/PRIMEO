@@ -40,6 +40,15 @@ export function normalizePropertyInput(raw: unknown): unknown {
   return out;
 }
 
+// Prix en FCFA : stockés en BIGINT (au-delà de la limite int32 de 2 147 483 647).
+// Plafond métier : 1 000 milliards FCFA, très en dessous de Number.MAX_SAFE_INTEGER.
+export const MAX_PROPERTY_PRICE_FCFA = 1_000_000_000_000;
+const priceFcfa = () =>
+  z.number()
+    .int('Le prix doit être un nombre entier de FCFA')
+    .positive('Le prix doit être supérieur à 0')
+    .max(MAX_PROPERTY_PRICE_FCFA, 'Le prix ne peut pas dépasser 1 000 milliards FCFA');
+
 export const CreatePropertyDto = z
   .object({
     title: z.string().min(3).max(200).trim(),
@@ -55,9 +64,9 @@ export const CreatePropertyDto = z
     capacity: z.number().int().positive().optional(),
 
     // Prix (requis selon le type)
-    pricePerNight: z.number().int().positive().optional(),
-    pricePerMonth: z.number().int().positive().optional(),
-    priceSale: z.number().int().positive().optional(),
+    pricePerNight: priceFcfa().optional(),
+    pricePerMonth: priceFcfa().optional(),
+    priceSale: priceFcfa().optional(),
 
     // Localisation
     street: z.string().min(3).max(200).trim().optional(),
@@ -86,7 +95,7 @@ export const CreatePropertyDto = z
       .array(
         z.object({
           label:        z.string().min(1).max(80),
-          pricePerNight: z.number().int().positive(),
+          pricePerNight: priceFcfa(),
           capacity:     z.number().int().positive(),
           beds:         z.number().int().min(0).optional(),
           amenities:    z.array(z.string()).optional(),
@@ -119,9 +128,9 @@ const UpdatePropertyShape = z.object({
   bathrooms:     z.number().int().positive().optional(),
   surface:       z.number().positive().optional(),
   capacity:      z.number().int().positive().optional(),
-  pricePerNight: z.number().int().positive().optional(),
-  pricePerMonth: z.number().int().positive().optional(),
-  priceSale:     z.number().int().positive().optional(),
+  pricePerNight: priceFcfa().optional(),
+  pricePerMonth: priceFcfa().optional(),
+  priceSale:     priceFcfa().optional(),
   street:        z.string().min(3).max(200).trim().optional(),
   district:      z.string().trim().max(120).optional(),
   city:          z.string().min(2).max(100).trim().optional(),
@@ -142,7 +151,7 @@ const UpdatePropertyShape = z.object({
     .array(
       z.object({
         label:         z.string().min(1).max(80),
-        pricePerNight: z.number().int().positive(),
+        pricePerNight: priceFcfa(),
         capacity:      z.number().int().positive(),
         beds:          z.number().int().min(0).optional(),
         amenities:     z.array(z.string()).optional(),

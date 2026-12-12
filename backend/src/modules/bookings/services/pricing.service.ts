@@ -76,7 +76,8 @@ export const pricingService = {
     const nights = Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
     if (nights <= 0) throw new HttpError(400, 'Les dates de séjour sont invalides');
 
-    const pricePerUnit = property.pricePerNight ?? property.pricePerMonth ?? property.priceSale ?? 0;
+    // Colonnes BigInt en base : converties en nombre (les montants restent < 2^53).
+    const pricePerUnit = Number(property.pricePerNight ?? property.pricePerMonth ?? property.priceSale ?? 0);
     if (!pricePerUnit) throw new HttpError(400, 'Aucun tarif défini pour cette propriété');
 
     const basePrice = await sumNightlyPrices(propertyId, startDate, nights, pricePerUnit);
@@ -108,7 +109,8 @@ export const pricingService = {
     );
     if (nights <= 0) throw new HttpError(400, 'Les dates de séjour sont invalides');
 
-    const pricePerUnit = property.pricePerNight ?? property.pricePerMonth ?? property.priceSale ?? 0;
+    // Colonnes BigInt en base : converties en nombre (les montants restent < 2^53).
+    const pricePerUnit = Number(property.pricePerNight ?? property.pricePerMonth ?? property.priceSale ?? 0);
     if (!pricePerUnit) throw new HttpError(400, 'Aucun tarif défini pour cette propriété');
 
     // ── Tarifs saisonniers ──────────────────────────────────────────────────
