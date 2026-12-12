@@ -5,6 +5,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { propertiesApi } from '../../../services/api/endpoints/properties';
+import { subscriptionsApi } from '../../../services/api/endpoints/subscriptions';
 import { useProTheme } from '../../../hooks/useProTheme';
 import { statusStyle } from './propertyStatus';
 import { propertyCoverUrl } from '@/utils/propertyCover';
@@ -105,6 +106,40 @@ export default function PropertiesListScreen({ navigation }: any) {
     );
   }, [load, navigation]);
 
+  // Limite de publications atteinte : on bloque AVANT d'ouvrir le formulaire en
+  // 7 étapes et on propose de changer de formule ou d'acheter une publication.
+  // Si l'information n'est pas disponible, le formulaire s'ouvre (l'API refuse
+  // de toute façon la création au-delà de la limite).
+  const [checkingQuota, setCheckingQuota] = useState(false);
+  const handleAdd = useCallback(async () => {
+    if (checkingQuota) return;
+    setCheckingQuota(true);
+    try {
+      const res = await subscriptionsApi.getSlots();
+      const info = res.data?.data ?? res.data;
+      const limit = Number(info?.effectiveLimit);
+      const used = Number(info?.usedPublications);
+      if (Number.isFinite(limit) && Number.isFinite(used) && used >= limit) {
+        Alert.alert(
+          'Limite de publications atteinte',
+          `Vous utilisez ${used} publication${used > 1 ? 's' : ''} sur ${limit} incluse${limit > 1 ? 's' : ''} dans votre formule. `
+            + 'Pour publier une nouvelle annonce, passez à une formule supérieure ou achetez une publication supplémentaire (500 FCFA/mois).',
+          [
+            { text: 'Annuler', style: 'cancel' },
+            { text: 'Acheter une publication', onPress: () => navigation.navigate('ExtraSlots') },
+            { text: 'Changer de formule', onPress: () => navigation.navigate('Subscriptions') },
+          ],
+        );
+        return;
+      }
+    } catch {
+      // information indisponible : le contrôle serveur s'applique
+    } finally {
+      setCheckingQuota(false);
+    }
+    navigation.navigate('AddProperty');
+  }, [checkingQuota, navigation]);
+
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safe}>
@@ -128,8 +163,8 @@ export default function PropertiesListScreen({ navigation }: any) {
           />
         )}
         ListHeaderComponent={
-          <TouchableOpacity style={[styles.addBtn, { backgroundColor: theme.primary }]} onPress={() => navigation.navigate('AddProperty')} accessibilityRole="button" accessibilityLabel="Ajouter une propriété">
-            <Text style={styles.addText}>+ Ajouter une propriété</Text>
+          <TouchableOpacity style={[styles.addBtn, { backgroundColor: theme.primary }]} onPress={handleAdd} disabled={checkingQuota} accessibilityRole="button" accessibilityLabel="Ajouter une propriété">
+            <Text style={styles.addText}>{checkingQuota ? 'Vérification…' : '+ Ajouter une propriété'}</Text>
           </TouchableOpacity>
         }
         ListEmptyComponent={

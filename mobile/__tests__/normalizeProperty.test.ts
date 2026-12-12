@@ -57,3 +57,17 @@ describe('normalizeProperties', () => {
     expect(list[0]!.rating).toBe(4);
   });
 });
+
+describe('normalizeProperty — badges des cartes', () => {
+  it("n'active « isBoosted » que si le boost n'est pas expiré", () => {
+    const future = new Date(Date.now() + 86_400_000).toISOString();
+    const past = new Date(Date.now() - 86_400_000).toISOString();
+    expect(normalizeProperty({ id: 'a', isBoosted: true, boostExpiresAt: future } as never).isBoosted).toBe(true);
+    expect(normalizeProperty({ id: 'b', isBoosted: true, boostExpiresAt: past } as never).isBoosted).toBe(false);
+    expect(normalizeProperty({ id: 'c', isBoosted: false } as never).isBoosted).toBe(false);
+  });
+
+  it("ne fabrique pas de date de création (pas de « Nouveau » par défaut)", () => {
+    expect(normalizeProperty({ id: 'd' } as never).createdAt).toBe('');
+  });
+});

@@ -2,7 +2,7 @@
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   StatusBar, RefreshControl, ActivityIndicator,
-  TextInput, Dimensions,
+  TextInput, Dimensions, Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -13,6 +13,7 @@ import { propertiesApi } from '@services/api/endpoints/properties';
 import { favoritesApi } from '@services/api/endpoints/favorites';
 import { notificationsApi } from '@services/api/endpoints/notificationsApi';
 import { websiteApi } from '@services/api/endpoints/websiteApi';
+import { usePartners } from '@hooks/usePartners';
 import type { PlatformStats } from '@services/api/endpoints/websiteApi';
 import type { Property } from '@/types/property';
 import { normalizeProperties } from '@/utils/normalizeProperty';
@@ -42,24 +43,10 @@ const CACHE_STATS   = '@primeo_home_stats';
 const DEFAULT_STATS: PlatformStats = { properties: 0, cities: 0, reservations: 0, clients: 0 };
 
 const INNOVATIONS = [
-  { icon: '🔭', title: 'Visite 3D',         desc: 'Explorez chaque propriété à 360° avant de réserver.' },
+  { icon: '🔭', title: 'Visite 3D',         desc: 'Explorez en 3D les annonces qui proposent une visite virtuelle.' },
   { icon: '💳', title: 'Paiement flexible',  desc: '10% en ligne, 90% cash à l\'arrivée.' },
   { icon: '✅', title: 'Confiance vérifiée', desc: 'Hôtes validés, avis certifiés, litiges gérés.' },
-  { icon: '🕐', title: 'Assistance 24h/7',   desc: 'Notre équipe disponible à tout moment.' },
-];
-
-const TESTIMONIALS = [
-  { name: 'Kouamé A.', role: 'Voyageur d\'affaires', initials: 'KA', stars: 5, text: 'J\'ai trouvé une résidence parfaite à Cocody en moins de 10 minutes. La visite 3D m\'a convaincu.' },
-  { name: 'Aminata S.', role: 'Étudiante',           initials: 'AS', stars: 5, text: 'Super plateforme ! L\'option paiement en cash a tout simplifié pour moi.' },
-  { name: 'Paul K.',    role: 'Hôtelier',            initials: 'PK', stars: 4, text: 'Mes taux d\'occupation ont augmenté de 40% depuis que j\'utilise Primeo.' },
-];
-
-const PARTNERS = [
-  { icon: '🟠', name: 'Orange CI',   desc: 'Paiement mobile' },
-  { icon: '🟡', name: 'MTN',         desc: 'Mobile Money' },
-  { icon: '🔵', name: 'Moov Africa', desc: 'Paiement mobile' },
-  { icon: '💳', name: 'Genius Pay',  desc: 'Paiement en ligne' },
-  { icon: '☁️', name: 'Cloudinary',  desc: 'Hébergement média' },
+  { icon: '🕐', title: 'Assistance',        desc: 'Réponse sous 24 h ouvrées.' },
 ];
 
 const FAQ_ITEMS = [
@@ -161,7 +148,8 @@ export function HomeScreen() {
       if (newRes.status  === 'fulfilled') { const d = normalizeProperties(newRes.value.data?.data?.properties ?? newRes.value.data?.data ?? []); setNewest(d);  AsyncStorage.setItem(CACHE_NEWEST,  JSON.stringify(d)).catch(() => null); }
       if (forRes.status  === 'fulfilled') { const d = normalizeProperties(forRes.value.data?.data?.properties ?? forRes.value.data?.data ?? []); setForYou(d);  AsyncStorage.setItem(CACHE_FOR_YOU, JSON.stringify(d)).catch(() => null); }
       if (statRes.status === 'fulfilled') { const body = statRes.value.data as any; const st = (body?.data ?? body) ?? DEFAULT_STATS; setStats(st); AsyncStorage.setItem(CACHE_STATS, JSON.stringify(st)).catch(() => null); }
-      else setStats(DEFAULT_STATS);
+      // Échec de l'API : dernières valeurs connues (jamais un « 0 » fictif).
+      else setStats(safeJsonParse(await AsyncStorage.getItem(CACHE_STATS).catch(() => null), null as PlatformStats | null));
     } else {
       const [cp, cn, cf, cs] = await Promise.all([AsyncStorage.getItem(CACHE_POPULAR), AsyncStorage.getItem(CACHE_NEWEST), AsyncStorage.getItem(CACHE_FOR_YOU), AsyncStorage.getItem(CACHE_STATS)]);
       setPopular(normalizeProperties(safeJsonParse<Property[]>(cp, [])));
@@ -229,13 +217,14 @@ export function HomeScreen() {
   const popularList = filterEnabledProperties(popular, sectors);
   const newestList  = filterEnabledProperties(newest, sectors);
 
+  const partners = usePartners();
   const displayStats = stats ?? DEFAULT_STATS;
   const statCards = [
     { icon: '🏠', label: 'Propriétés actives', value: displayStats.properties },
     { icon: '📍', label: 'Villes couvertes',   value: displayStats.cities },
     { icon: '📅', label: 'Réservations',        value: displayStats.reservations },
-    { icon: '👥', label: 'Clients satisfaits',  value: displayStats.clients },
-  ];
+    { icon: '👥', label: 'Clients inscrits',  value: displayStats.clients },
+  ].filter(card => Number(card.value) > 0);
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -278,7 +267,8 @@ export function HomeScreen() {
           )}
         </View>
 
-        {/* ── Primeo en chiffres ── */}
+        {/* ── Primeo en chiffres (masqué tant qu'aucune donnée réelle) ── */}
+        {statCards.length > 0 && (
         <View style={s.statsSection}>
           <SectionTitle text="Primeo en chiffres" />
           <View style={s.statsGrid}>
@@ -291,6 +281,7 @@ export function HomeScreen() {
             ))}
           </View>
         </View>
+        )}
 
         {/* ── Innovations ── */}
         <View style={s.section}>
@@ -322,43 +313,24 @@ export function HomeScreen() {
           )}
         </View>
 
-        {/* ── Témoignages (carrousel auto, 1 carte) ── */}
-        <View style={s.section}>
-          <SectionTitle text="Témoignages" />
-          <AutoCarousel count={TESTIMONIALS.length}>
-            {TESTIMONIALS.map(t => (
-              <View key={t.name} style={s.testimonialSlide}>
-                <View style={s.testimonialCard}>
-                  <Stars count={t.stars} />
-                  <Text style={s.testimonialText}>"{t.text}"</Text>
-                  <View style={s.testimonialFooter}>
-                    <View style={s.avatar}><Text style={s.avatarText}>{t.initials}</Text></View>
-                    <View>
-                      <Text style={s.testimonialName}>{t.name}</Text>
-                      <Text style={s.testimonialRole}>{t.role}</Text>
-                    </View>
+        {/* ── Partenaires (gérés depuis l'admin ; section masquée sans partenaire) ── */}
+        {partners.length > 0 && (
+          <View style={s.section}>
+            <SectionTitle text="Nos partenaires" />
+            <AutoCarousel count={partners.length} interval={2600}>
+              {partners.map(p => (
+                <View key={p.id} style={s.partnerSlide}>
+                  <View style={s.partnerCard}>
+                    {p.logoUrl
+                      ? <Image source={{ uri: p.logoUrl }} style={{ width: 96, height: 48 }} resizeMode="contain" accessibilityLabel={p.name} />
+                      : <Text style={s.partnerIcon}>🤝</Text>}
+                    <Text style={s.partnerName}>{p.name}</Text>
                   </View>
                 </View>
-              </View>
-            ))}
-          </AutoCarousel>
-        </View>
-
-        {/* ── Partenaires (carrousel auto, 1 carte) ── */}
-        <View style={s.section}>
-          <SectionTitle text="Nos partenaires" />
-          <AutoCarousel count={PARTNERS.length} interval={2600}>
-            {PARTNERS.map(p => (
-              <View key={p.name} style={s.partnerSlide}>
-                <View style={s.partnerCard}>
-                  <Text style={s.partnerIcon}>{p.icon}</Text>
-                  <Text style={s.partnerName}>{p.name}</Text>
-                  <Text style={s.partnerDesc}>{p.desc}</Text>
-                </View>
-              </View>
-            ))}
-          </AutoCarousel>
-        </View>
+              ))}
+            </AutoCarousel>
+          </View>
+        )}
 
         {/* ── FAQ ── */}
         <View style={s.section}>

@@ -574,10 +574,18 @@ export const subscriptionsService = {
     const extraSlots = sub.extraPublicationSlots ?? 0;
     const features = (sub.features as Record<string, unknown> | null) ?? {};
     const pendingRemoval = Number(features['pendingSlotRemoval'] ?? 0);
+    // Publications qui occupent un slot — même règle que _assertPublicationLimit
+    // (création d'annonce) : brouillons, en attente, actives et suspendues.
+    const usedPublications = await prisma.property.count({
+      where: { ownerId: userId, status: { in: ['draft', 'pending', 'active', 'suspended'] } },
+    });
+    const effectiveLimit = baseLimit + extraSlots;
     return {
       baseLimit,
       extraSlots,
-      effectiveLimit: baseLimit + extraSlots,
+      effectiveLimit,
+      usedPublications,
+      limitReached: usedPublications >= effectiveLimit,
       pricePerSlotFcfa: EXTRA_PUBLICATION_SLOT_FCFA,
       monthlySlotsCostFcfa: extraSlots * EXTRA_PUBLICATION_SLOT_FCFA,
       pendingRemoval,

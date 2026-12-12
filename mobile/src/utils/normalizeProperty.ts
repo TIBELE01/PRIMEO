@@ -168,14 +168,17 @@ export function normalizeProperty(raw: any): Property {
     area:          raw.area != null ? num(raw.area) : raw.surface != null ? num(raw.surface) : undefined,
     images,
     amenities:     normalizeAmenities(raw.amenities),
-    isBoosted:     !!raw.isBoosted,
+    // Boost réellement en cours : drapeau + échéance future (un drapeau resté à true
+    // après l'expiration ne doit plus afficher « Premium »).
+    isBoosted:     !!raw.isBoosted && (raw.boostExpiresAt == null || new Date(raw.boostExpiresAt).getTime() > Date.now()),
     // status 'active' en BDD → isPublished: true côté front
     isPublished:   raw.isPublished != null ? !!raw.isPublished : raw.status === 'active',
     isSuperHost:   !!raw.isSuperHost,
     // Badge de la formule du professionnel : « verified » (Business) / « premium » (Entreprise)
     badgeType:     raw.badgeType === 'premium' || raw.badgeType === 'verified' ? raw.badgeType : undefined,
     reviewsSummary: buildReviewsSummary(raw),
-    createdAt:     raw.createdAt ?? new Date().toISOString(),
+    // Pas de date de création connue : chaîne vide (l'annonce n'est pas marquée « Nouveau »).
+    createdAt:     raw.createdAt ?? '',
     updatedAt:     raw.updatedAt ?? new Date().toISOString(),
     owner: raw.owner
       ? {

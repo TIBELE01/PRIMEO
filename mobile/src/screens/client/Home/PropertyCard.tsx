@@ -7,8 +7,11 @@ import { useCurrency } from '../../../hooks/useCurrency';
 import { propertyCoverUrl } from '@/utils/propertyCover';
 
 const DAYS_NEW = 30;
-const isNewProp = (createdAt: string) =>
-  (Date.now() - new Date(createdAt).getTime()) / 86_400_000 < DAYS_NEW;
+// « Nouveau » : publiée depuis moins de 30 jours (date de création valide uniquement).
+const isNewProp = (createdAt?: string) => {
+  const t = createdAt ? new Date(createdAt).getTime() : NaN;
+  return Number.isFinite(t) && (Date.now() - t) / 86_400_000 < DAYS_NEW;
+};
 
 interface Props {
   property: Property;
@@ -31,13 +34,17 @@ export function PropertyCard({ property, onPress, style, onFavorite, isFavorite 
   const onPressOut = () =>
     Animated.spring(scale, { toValue: 1, speed: 50, bounciness: 2, useNativeDriver: Platform.OS !== 'web' }).start();
 
-  const price = property.pricePerNight != null
-    ? formatPrice(property.pricePerNight)
+  const isRealEstate = String(property.propertyType ?? '').startsWith('immobilier');
+  const priceLabel = property.pricePerNight != null
+    ? `${formatPrice(property.pricePerNight)} / nuit`
+    : property.pricePerMonth != null
+    ? `${formatPrice(property.pricePerMonth)} / mois`
     : property.priceForSale != null
     ? formatPrice(property.priceForSale)
+    : isRealEstate
+    ? 'Prix sur demande'
     : null;
-
-  const priceLabel = property.pricePerNight != null ? `${price} / nuit` : price;
+  const hasReviews = num(property.reviewCount) > 0 && num(property.rating) > 0;
 
   return (
     <Animated.View testID={testID} style={[styles.card, style, { transform: [{ scale }] }]}>
@@ -59,7 +66,8 @@ export function PropertyCard({ property, onPress, style, onFavorite, isFavorite 
 
           {/* Badge pills — top left */}
           <View style={styles.badges}>
-            {property.badgeType === 'premium' && (
+            {/* « Premium » uniquement pour une annonce dont le boost est en cours */}
+            {property.isBoosted && (
               <View style={[styles.badge, styles.bPremium]} accessibilityLabel="Annonce Premium">
                 <Text style={styles.badgeTxt}>★ Premium</Text>
               </View>
@@ -86,11 +94,13 @@ export function PropertyCard({ property, onPress, style, onFavorite, isFavorite 
             )}
           </View>
 
-          {/* Rating pill — top right */}
-          <View style={styles.ratingPill}>
-            <Text style={styles.ratingPillStar}>★</Text>
-            <Text style={styles.ratingPillTxt}>{num(property.rating).toFixed(1)}</Text>
-          </View>
+          {/* Note — en haut à droite, seulement si l'annonce a des avis */}
+          {hasReviews && (
+            <View style={styles.ratingPill}>
+              <Text style={styles.ratingPillStar}>★</Text>
+              <Text style={styles.ratingPillTxt}>{num(property.rating).toFixed(1)}</Text>
+            </View>
+          )}
 
           {/* Price overlay — bottom left */}
           {priceLabel && (

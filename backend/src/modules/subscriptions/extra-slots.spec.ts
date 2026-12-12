@@ -14,6 +14,7 @@ const mockPrisma: Record<string, any> = {
   subscription: { findUnique: jest.fn(), update: jest.fn(async () => ({})) },
   user: { findUnique: jest.fn() },
   transaction: { create: jest.fn(async () => ({ id: 'tx-1' })), update: jest.fn(async () => ({})), findUnique: jest.fn() },
+  property: { count: jest.fn(async () => 0) },
 };
 jest.mock('../../database/prisma.service', () => ({ prisma: mockPrisma }));
 
@@ -48,6 +49,19 @@ describe('getSlotsInfo', () => {
       pricePerSlotFcfa: EXTRA_PUBLICATION_SLOT_FCFA,
       monthlySlotsCostFcfa: 2 * 500, pendingRemoval: 1,
     });
+  });
+
+  it('indique la limite atteinte quand les publications occupent tous les slots', async () => {
+    mockPrisma.subscription.findUnique.mockResolvedValue(sub({ extraPublicationSlots: 2 }));
+    mockPrisma.property.count.mockResolvedValueOnce(12);
+    const full = await subscriptionsService.getSlotsInfo('u1');
+    expect(full).toMatchObject({ effectiveLimit: 12, usedPublications: 12, limitReached: true });
+    expect(mockPrisma.property.count).toHaveBeenCalledWith({
+      where: { ownerId: 'u1', status: { in: ['draft', 'pending', 'active', 'suspended'] } },
+    });
+    mockPrisma.property.count.mockResolvedValueOnce(11);
+    const room = await subscriptionsService.getSlotsInfo('u1');
+    expect(room).toMatchObject({ usedPublications: 11, limitReached: false });
   });
 });
 
