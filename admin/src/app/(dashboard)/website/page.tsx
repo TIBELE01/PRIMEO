@@ -60,7 +60,7 @@ const SECTIONS = [
   },
   {
     href: '/website/about', icon: Info, label: 'À propos',
-    desc: "Histoire, mission, valeurs, équipe et partenaires.",
+    desc: "Histoire, mission, valeurs et partenaires.",
     check: () => websiteService.getAboutHistory().then(d => !!(d?.title || d?.content)),
   },
   {

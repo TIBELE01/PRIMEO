@@ -1,12 +1,11 @@
 'use client';
 import Link from 'next/link';
-import { BookOpen, Target, Heart, Users, Handshake, ArrowLeft } from 'lucide-react';
+import { BookOpen, Target, Heart, Handshake, ArrowLeft } from 'lucide-react';
 
 const sections = [
   { href: '/website/about/history',  icon: BookOpen,   label: 'Histoire',          desc: "Récit de la genèse de Primeo — éditeur de texte riche." },
   { href: '/website/about/mission',  icon: Target,     label: 'Mission',           desc: 'Texte de la mission administrable.' },
   { href: '/website/about/values',   icon: Heart,      label: 'Valeurs',           desc: '4 cartes de valeurs (icône, titre, description).' },
-  { href: '/website/about/team',     icon: Users,      label: 'Équipe fondatrice', desc: 'Membres avec photo, nom, rôle et biographie.' },
   { href: '/website/about/partners', icon: Handshake,  label: 'Partenaires',       desc: 'Logos partenaires avec lien optionnel.' },
 ];
 
